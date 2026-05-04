@@ -1,0 +1,4 @@
+anthropic
+spotipy
+python-dotenv
+flask
