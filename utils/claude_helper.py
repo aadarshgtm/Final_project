@@ -69,7 +69,7 @@ Provide a concise response in this format:
 
     try:
         response = client.messages.create(
-            model="claude-3-haiku-20240307",
+            model="claude-haiku-4-5-20251001",
             max_tokens=200,
             messages=[{"role": "user", "content": prompt}],
         )
@@ -106,7 +106,7 @@ Keep the explanation to 2-3 sentences. Make it conversational and reference spec
 
     try:
         response = client.messages.create(
-            model="claude-3-haiku-20240307",
+            model="claude-haiku-4-5-20251001",
             max_tokens=150,
             messages=[{"role": "user", "content": prompt}],
         )
