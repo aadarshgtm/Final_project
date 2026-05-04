@@ -1,0 +1,1940 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VibeTunes</title>
+  <style>
+    /* ── Variables ─────────────────────────────────────── */
+    :root {
+      --green:      #1db954;
+      --green-hi:   #1ed760;
+      --green-glow: rgba(29, 185, 84, 0.35);
+      --bg:         #0d0d0d;
+      --surface:    #181818;
+      --surface2:   #212121;
+      --border:     rgba(255, 255, 255, 0.08);
+      --text:       #ffffff;
+      --muted:      #b3b3b3;
+    }
+
+    /* ── Reset + Base ──────────────────────────────────── */
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: 'Helvetica Neue', Arial, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+
+    /* ── Splash ────────────────────────────────────────── */
+    #splash {
+      position: fixed; inset: 0; z-index: 9999; background: #000;
+      display: flex; flex-direction: column; align-items: center;
+      justify-content: center; gap: 18px;
+      animation: splashExit 0.8s cubic-bezier(0.4,0,0.2,1) 3.3s forwards;
+    }
+    .splash-logo {
+      font-size: clamp(3.8rem,9vw,7rem); font-weight: 900;
+      letter-spacing: 0.06em; text-transform: uppercase; color: var(--green);
+      text-shadow: 0 0 24px rgba(29,185,84,.9), 0 0 60px rgba(29,185,84,.5), 0 0 120px rgba(29,185,84,.2);
+      animation: splashLogoAnim 3.3s ease forwards;
+    }
+    .splash-tagline {
+      font-size: clamp(0.75rem,2vw,0.95rem); letter-spacing: 0.28em;
+      text-transform: uppercase; font-weight: 300; color: rgba(255,255,255,.45);
+      animation: splashTagAnim 3.3s ease forwards;
+    }
+    @keyframes splashLogoAnim {
+      0%   { opacity:0; transform:scale(0.8) translateY(16px); }
+      16%  { opacity:1; transform:scale(1.03) translateY(0); }
+      28%  { transform:scale(1); }
+      50%  { opacity:1; filter:brightness(1.4); transform:scale(1); }
+      62%  { filter:brightness(1); transform:scale(1.01); }
+      76%  { opacity:1; filter:brightness(1.25); }
+      88%  { opacity:1; transform:scale(1); }
+      100% { opacity:0; transform:scale(1.1) translateY(-36px); }
+    }
+    @keyframes splashTagAnim {
+      0%   { opacity:0; transform:translateY(10px); }
+      28%  { opacity:0; }
+      42%  { opacity:1; transform:translateY(0); }
+      80%  { opacity:1; }
+      100% { opacity:0; }
+    }
+    @keyframes splashExit { to { opacity:0; pointer-events:none; visibility:hidden; } }
+
+    /* ── Main App ──────────────────────────────────────── */
+    #mainApp { opacity:0; animation:appReveal 0.75s cubic-bezier(0.4,0,0.2,1) 3.6s forwards; }
+    @keyframes appReveal {
+      from { opacity:0; transform:translateY(22px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+
+    /* ── Header ────────────────────────────────────────── */
+    .app-header {
+      position: sticky; top: 0; z-index: 200;
+      display: grid; grid-template-columns: auto 1fr auto;
+      align-items: center; gap: 24px; padding: 14px 36px;
+      background: rgba(8,8,8,.94); backdrop-filter: blur(24px);
+      border-bottom: 1px solid var(--border);
+    }
+    .header-logo {
+      font-size: 1.55rem; font-weight: 900; letter-spacing: 0.04em; white-space: nowrap;
+      background: linear-gradient(90deg, var(--green), var(--green-hi));
+      -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+    }
+    .search-wrap {
+      display: flex; align-items: center; background: var(--surface2);
+      border: 1px solid var(--border); border-radius: 999px; overflow: hidden;
+      max-width: 560px; width: 100%; margin: 0 auto;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .search-wrap:focus-within { border-color: var(--green); box-shadow: 0 0 0 3px rgba(29,185,84,.14); }
+    .search-wrap input {
+      flex: 1; background: transparent; border: none; padding: 11px 20px;
+      color: var(--text); font-size: 0.93rem; outline: none; min-width: 0;
+    }
+    .search-wrap input::placeholder { color: #555; }
+    .search-btn {
+      background: var(--green); border: none; padding: 9px 20px; color: #000;
+      font-weight: 700; font-size: 0.9rem; cursor: pointer; white-space: nowrap;
+      transition: background .2s;
+    }
+    .search-btn:hover { background: var(--green-hi); }
+    .header-right { display: flex; align-items: center; gap: 10px; }
+    .header-greeting { font-size: 0.88rem; color: var(--muted); white-space: nowrap; }
+    .profile-btn {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 999px; padding: 8px 16px; color: var(--text);
+      font-size: 0.85rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background .2s, border-color .2s;
+    }
+    .profile-btn:hover { background: #2a2a2a; border-color: var(--green); }
+    .continue-vibe-btn {
+      display: none; align-items: center; gap: 8px;
+      background: rgba(29,185,84,.12); border: 1px solid rgba(29,185,84,.3);
+      border-radius: 999px; padding: 8px 16px; color: #c8ffd4;
+      font-size: 0.85rem; font-weight: 600; cursor: pointer; white-space: nowrap;
+      transition: background .2s;
+    }
+    .continue-vibe-btn:hover { background: rgba(29,185,84,.22); }
+    .continue-dot {
+      width: 7px; height: 7px; border-radius: 50%; background: var(--green);
+      animation: pulseDot 2s ease-in-out infinite;
+    }
+
+    /* ── Daily Vibe Banner ─────────────────────────────── */
+    .vibe-banner {
+      display: flex; align-items: center; gap: 12px; padding: 13px 36px;
+      background: linear-gradient(90deg,rgba(29,185,84,.09),rgba(29,185,84,.03));
+      border-bottom: 1px solid rgba(29,185,84,.1);
+      font-size: 0.92rem; color: #c8ffd4; min-height: 46px;
+    }
+    .vibe-dot {
+      width: 8px; height: 8px; border-radius: 50%; background: var(--green);
+      flex-shrink: 0; animation: pulseDot 2.2s ease-in-out infinite;
+    }
+    @keyframes pulseDot {
+      0%,100% { box-shadow: 0 0 0 0 rgba(29,185,84,.55); }
+      50%      { box-shadow: 0 0 0 7px rgba(29,185,84,0); }
+    }
+
+    /* ── Sections ──────────────────────────────────────── */
+    .section { padding: 52px 36px; max-width: 1300px; margin: 0 auto; }
+    .section-heading { font-size: 1.9rem; font-weight: 800; margin-bottom: 8px; }
+    .section-sub { color: var(--muted); margin-bottom: 34px; font-size: 1rem; }
+
+    /* ── Mood Control Center ───────────────────────────── */
+    .mood-center {
+      padding: 48px 36px 56px;
+      background: linear-gradient(180deg, rgba(29,185,84,.04) 0%, transparent 100%);
+      border-bottom: 1px solid var(--border);
+    }
+    .mood-center-inner { max-width: 1300px; margin: 0 auto; }
+    .mood-center-top {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 16px; margin-bottom: 32px; flex-wrap: wrap;
+    }
+    .mood-presets-scroll {
+      overflow-x: auto; scrollbar-width: none;
+      margin: 0 -36px; padding: 8px 36px 16px;
+    }
+    .mood-presets-scroll::-webkit-scrollbar { display: none; }
+    .mood-presets { display: flex; gap: 12px; width: max-content; }
+    .mood-preset-card {
+      flex-shrink: 0; width: 122px; border-radius: 20px;
+      padding: 20px 12px 16px; cursor: pointer; text-align: center;
+      background: var(--surface); border: 1.5px solid var(--border);
+      transition: transform .25s, box-shadow .25s, border-color .25s, background .25s;
+      user-select: none;
+    }
+    .mood-preset-card:hover {
+      transform: translateY(-5px);
+      border-color: var(--card-accent, var(--green));
+      box-shadow: 0 12px 36px rgba(0,0,0,.4);
+      background: var(--surface2);
+    }
+    .mood-preset-card.active {
+      transform: translateY(-5px);
+      border-color: var(--card-accent, var(--green));
+      box-shadow: 0 0 0 2px var(--card-accent, var(--green)), 0 12px 36px rgba(0,0,0,.4);
+      background: var(--surface2);
+    }
+    .mpc-emoji { font-size: 2.1rem; margin-bottom: 8px; line-height: 1; }
+    .mpc-name  { font-weight: 700; font-size: 0.92rem; margin-bottom: 4px; }
+    .mpc-desc  { font-size: 0.71rem; color: var(--muted); line-height: 1.3; }
+
+    /* Sliders */
+    .sliders-zone { display: flex; flex-direction: column; gap: 18px; margin: 28px 0 24px; }
+    .slider-row {
+      display: grid; grid-template-columns: 130px 1fr 130px;
+      align-items: center; gap: 16px;
+    }
+    .slider-label-left  { text-align: right; font-size: 0.87rem; color: var(--muted); font-weight: 500; }
+    .slider-label-right { text-align: left;  font-size: 0.87rem; color: var(--muted); font-weight: 500; }
+    .slider-track-wrap { position: relative; }
+    .mood-range {
+      width: 100%; height: 6px; appearance: none; -webkit-appearance: none;
+      background: linear-gradient(to right, var(--green) var(--pct,50%), var(--surface2) var(--pct,50%));
+      border-radius: 999px; outline: none; cursor: pointer;
+    }
+    .mood-range::-webkit-slider-thumb {
+      appearance: none; -webkit-appearance: none;
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--green); border: 3px solid #000;
+      box-shadow: 0 0 10px rgba(29,185,84,.5); cursor: pointer;
+      transition: transform .15s;
+    }
+    .mood-range::-webkit-slider-thumb:hover { transform: scale(1.15); }
+    .mood-range::-moz-range-thumb {
+      width: 22px; height: 22px; border-radius: 50%;
+      background: var(--green); border: 3px solid #000; cursor: pointer;
+    }
+
+    /* Slider preview */
+    .slider-preview {
+      display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+      padding: 18px 24px; background: var(--surface);
+      border: 1px solid var(--border); border-radius: 18px;
+    }
+    .slider-preview-label { font-size: 0.88rem; color: var(--muted); }
+    .slider-vibe-badge {
+      background: rgba(29,185,84,.12); border: 1px solid rgba(29,185,84,.3);
+      border-radius: 999px; padding: 6px 16px; font-size: 0.9rem;
+      font-weight: 700; color: #c8ffd4; flex-shrink: 0;
+    }
+    .slider-go-btn {
+      margin-left: auto; background: var(--green); border: none;
+      border-radius: 999px; padding: 10px 22px; color: #000;
+      font-weight: 700; font-size: 0.9rem; cursor: pointer;
+      transition: background .2s, transform .15s;
+    }
+    .slider-go-btn:hover { background: var(--green-hi); transform: scale(1.03); }
+
+    /* ── AI Playlist Generator ─────────────────────────── */
+    .playlist-section {
+      padding: 52px 36px; max-width: 1300px; margin: 0 auto;
+    }
+    .playlist-input-wrap {
+      display: flex; gap: 12px; margin-bottom: 18px;
+    }
+    .playlist-input {
+      flex: 1; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 14px; padding: 14px 20px; color: var(--text);
+      font-size: 0.97rem; outline: none;
+      transition: border-color .2s, box-shadow .2s;
+    }
+    .playlist-input:focus {
+      border-color: var(--green); box-shadow: 0 0 0 3px rgba(29,185,84,.12);
+    }
+    .playlist-input::placeholder { color: #454545; }
+    .playlist-go-btn {
+      background: var(--green); border: none; border-radius: 14px;
+      padding: 14px 28px; color: #000; font-weight: 700; font-size: 0.95rem;
+      cursor: pointer; white-space: nowrap; transition: background .2s;
+    }
+    .playlist-go-btn:hover { background: var(--green-hi); }
+    .prompt-chips { display: flex; flex-wrap: wrap; gap: 9px; margin-bottom: 28px; }
+    .prompt-chip {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 999px; padding: 7px 15px; font-size: 0.83rem;
+      color: var(--muted); cursor: pointer; transition: background .2s, color .2s, border-color .2s;
+    }
+    .prompt-chip:hover { background: var(--surface2); color: #fff; border-color: rgba(255,255,255,.2); }
+
+    /* ── Genre Blend ───────────────────────────────────── */
+    .blend-section { padding: 0 36px 52px; max-width: 1300px; margin: 0 auto; }
+    .blend-inner {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 28px 28px 24px;
+    }
+    .blend-inner h3 { font-size: 1.1rem; font-weight: 700; margin-bottom: 6px; }
+    .blend-inner p  { font-size: 0.87rem; color: var(--muted); margin-bottom: 18px; }
+    .blend-controls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+    .blend-select {
+      flex: 1; min-width: 150px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 12px; padding: 10px 14px; color: var(--text);
+      font-size: 0.9rem; outline: none; cursor: pointer;
+      transition: border-color .2s;
+    }
+    .blend-select:focus { border-color: var(--green); }
+    .blend-plus { font-size: 1.3rem; color: var(--muted); flex-shrink: 0; }
+    .blend-btn {
+      background: var(--green); border: none; border-radius: 12px;
+      padding: 10px 22px; color: #000; font-weight: 700; font-size: 0.9rem;
+      cursor: pointer; transition: background .2s; white-space: nowrap;
+    }
+    .blend-btn:hover { background: var(--green-hi); }
+
+    /* ── Category Grid ─────────────────────────────────── */
+    .category-grid {
+      display: grid; grid-template-columns: repeat(auto-fill, minmax(280px,1fr)); gap: 20px;
+    }
+    .category-card {
+      position: relative; border-radius: 20px; overflow: hidden;
+      min-height: 310px; cursor: pointer; background-size: cover;
+      background-position: center; background-color: var(--surface);
+      transition: transform .35s ease, box-shadow .35s ease;
+    }
+    .category-card:nth-child(1) { animation: cardUp .55s ease .05s both; }
+    .category-card:nth-child(2) { animation: cardUp .55s ease .12s both; }
+    .category-card:nth-child(3) { animation: cardUp .55s ease .19s both; }
+    .category-card:nth-child(4) { animation: cardUp .55s ease .26s both; }
+    .category-card:nth-child(5) { animation: cardUp .55s ease .33s both; }
+    .category-card:nth-child(6) { animation: cardUp .55s ease .40s both; }
+    @keyframes cardUp {
+      from { opacity:0; transform:translateY(28px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .category-card:hover {
+      transform: translateY(-7px) scale(1.015);
+      box-shadow: 0 24px 64px var(--green-glow), 0 0 0 1px rgba(29,185,84,.18);
+    }
+    .card-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,.08) 0%, rgba(0,0,0,.78) 100%);
+      pointer-events: none;
+    }
+    .play-badge {
+      position: absolute; top: 18px; right: 18px;
+      width: 46px; height: 46px; border-radius: 50%;
+      background: rgba(29,185,84,.92); display: flex; align-items: center;
+      justify-content: center; font-size: 1.05rem; color: #000; z-index: 2;
+      opacity: 0; transform: scale(.8); transition: opacity .25s, transform .25s;
+    }
+    .category-card:hover .play-badge { opacity:1; transform:scale(1); }
+    .card-content {
+      position: relative; z-index: 1; height: 100%; min-height: 310px;
+      display: flex; flex-direction: column; justify-content: space-between; padding: 22px;
+    }
+    .card-content h3 { font-size: 1.42rem; font-weight: 800; margin-bottom: 7px; line-height: 1.25; }
+    .card-content > div > p { font-size: 0.88rem; color: rgba(255,255,255,.78); line-height: 1.55; }
+    .card-footer { display: flex; justify-content: space-between; align-items: flex-end; gap: 12px; flex-wrap: wrap; }
+    .album-stack { display: flex; }
+    .album-stack img {
+      width: 38px; height: 38px; border-radius: 8px; object-fit: cover;
+      border: 2px solid rgba(255,255,255,.15); margin-left: -10px;
+    }
+    .album-stack img:first-child { margin-left: 0; }
+    .explore-btn {
+      padding: 9px 18px; background: rgba(0,0,0,.45);
+      border: 1px solid rgba(255,255,255,.22); border-radius: 999px;
+      color: #fff; font-size: 0.85rem; font-weight: 600; cursor: pointer;
+      backdrop-filter: blur(10px); transition: background .2s, border-color .2s, color .2s;
+    }
+    .explore-btn:hover { background: var(--green); border-color: var(--green); color: #000; }
+    .recommended {
+      transform: translateY(-5px) scale(1.015) !important;
+      box-shadow: 0 20px 60px rgba(29,185,84,.32) !important, 0 0 0 1.5px rgba(29,185,84,.3) !important;
+    }
+
+    /* ── Emotion Graph ─────────────────────────────────── */
+    .emotion-graph-section {
+      padding: 52px 36px; max-width: 1300px; margin: 0 auto;
+    }
+    .emotion-graph-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 20px; padding: 32px;
+    }
+    .emotion-graph-header {
+      display: flex; justify-content: space-between;
+      align-items: flex-start; gap: 16px; margin-bottom: 28px; flex-wrap: wrap;
+    }
+    .emotion-stat-row { display: flex; gap: 28px; flex-wrap: wrap; }
+    .emotion-stat { text-align: center; }
+    .emotion-stat-val { font-size: 1.6rem; font-weight: 800; color: var(--green); }
+    .emotion-stat-key { font-size: 0.78rem; color: var(--muted); margin-top: 2px; }
+    .bar-chart { display: flex; flex-direction: column; gap: 14px; }
+    .bar-row { display: grid; grid-template-columns: 110px 1fr 40px; align-items: center; gap: 12px; }
+    .bar-label { font-size: 0.86rem; color: var(--muted); text-align: right; }
+    .bar-track {
+      height: 10px; background: var(--surface2); border-radius: 999px; overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%; border-radius: 999px; background: var(--green);
+      transition: width .8s cubic-bezier(.4,0,.2,1);
+    }
+    .bar-count { font-size: 0.83rem; color: var(--muted); font-weight: 600; }
+    .emotion-empty {
+      text-align: center; padding: 40px 20px; color: #454545; font-size: 0.92rem;
+    }
+
+    /* ── Feature Cards ─────────────────────────────────── */
+    .feature-grid {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(220px,1fr));
+      gap: 18px; margin-top: 32px;
+    }
+    .feature-card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 18px; padding: 28px 22px;
+      transition: transform .28s, box-shadow .28s;
+    }
+    .feature-card:hover { transform: translateY(-5px); box-shadow: 0 14px 44px var(--green-glow); }
+    .feature-icon { font-size: 2rem; margin-bottom: 14px; }
+    .feature-card h3 { color: var(--green); font-size: 1.04rem; font-weight: 700; margin-bottom: 8px; }
+    .feature-card p  { color: var(--muted); font-size: 0.88rem; line-height: 1.6; }
+
+    /* ── Category Modal ────────────────────────────────── */
+    .category-modal {
+      display: none; position: fixed; inset: 0; z-index: 600;
+      background: rgba(0,0,0,.96); backdrop-filter: blur(18px);
+    }
+    .category-modal.open { display: flex; flex-direction: column; animation: modalIn .3s ease; }
+    @keyframes modalIn {
+      from { opacity:0; transform:translateY(14px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .modal-inner {
+      max-width: 940px; width: 100%; margin: 0 auto; height: 100%;
+      display: flex; flex-direction: column; padding: 32px 36px;
+    }
+    .modal-header {
+      display: flex; justify-content: space-between; align-items: flex-start;
+      gap: 16px; margin-bottom: 26px; flex-shrink: 0;
+    }
+    .modal-header h2 { font-size: 2.1rem; font-weight: 800; }
+    .modal-header p  { color: var(--muted); margin-top: 6px; font-size: 0.93rem; max-width: 580px; line-height: 1.5; }
+    .modal-close {
+      padding: 10px 20px; background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 12px; color: #fff; font-size: 0.9rem; font-weight: 600;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0; transition: background .2s;
+    }
+    .modal-close:hover { background: #2e2e2e; }
+    .song-scroll {
+      flex: 1; overflow-y: auto; scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,.18) transparent;
+      scroll-snap-type: y mandatory; -webkit-overflow-scrolling: touch;
+    }
+    .song-scroll::-webkit-scrollbar { width: 6px; }
+    .song-scroll::-webkit-scrollbar-thumb { background: rgba(255,255,255,.15); border-radius: 999px; }
+    .song-list { display: flex; flex-direction: column; gap: 10px; padding-bottom: 64px; }
+    .song-item {
+      display: grid; grid-template-columns: 66px 1fr auto;
+      align-items: center; gap: 16px;
+      background: rgba(255,255,255,.03); border: 1px solid var(--border);
+      border-radius: 16px; padding: 14px 18px;
+      transition: transform .25s, box-shadow .25s, border-color .25s;
+      scroll-snap-align: start;
+    }
+    .song-item.active {
+      transform: scale(1.012); box-shadow: 0 8px 30px rgba(29,185,84,.14);
+      border-color: rgba(29,185,84,.28);
+    }
+    .song-art { width: 66px; height: 66px; border-radius: 12px; overflow: hidden; flex-shrink: 0; }
+    .song-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .song-meta strong { display: block; font-size: 0.97rem; font-weight: 600; margin-bottom: 4px; }
+    .song-meta span  { color: var(--muted); font-size: 0.87rem; }
+    .song-why { display: block; color: #585858; font-size: 0.76rem; margin-top: 5px; line-height: 1.45; }
+    .song-play {
+      background: var(--green); border: none; border-radius: 999px;
+      padding: 10px 18px; color: #000; font-weight: 700; font-size: 0.85rem;
+      cursor: pointer; white-space: nowrap; transition: background .2s, transform .15s;
+      text-decoration: none; display: inline-block;
+    }
+    .song-play:hover { background: var(--green-hi); transform: scale(1.05); }
+
+    /* ── Profile Panel ─────────────────────────────────── */
+    .profile-overlay {
+      display: none; position: fixed; inset: 0; z-index: 700;
+      background: rgba(0,0,0,.5); backdrop-filter: blur(6px);
+    }
+    .profile-overlay.open { display: block; }
+    .profile-panel {
+      position: fixed; top: 0; right: -420px; bottom: 0;
+      width: min(420px, 100vw); z-index: 701;
+      background: #111; border-left: 1px solid var(--border);
+      display: flex; flex-direction: column;
+      transition: right .35s cubic-bezier(.4,0,.2,1);
+      overflow-y: auto; scrollbar-width: thin;
+      scrollbar-color: rgba(255,255,255,.12) transparent;
+    }
+    .profile-panel.open { right: 0; }
+    .profile-panel-header {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 24px 28px 20px; border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .profile-panel-header h3 { font-size: 1.15rem; font-weight: 800; }
+    .profile-close-btn {
+      background: var(--surface2); border: 1px solid var(--border);
+      border-radius: 10px; width: 36px; height: 36px; color: #fff;
+      font-size: 1.2rem; cursor: pointer; display: flex;
+      align-items: center; justify-content: center; transition: background .2s;
+    }
+    .profile-close-btn:hover { background: #2a2a2a; }
+    .profile-panel-body { padding: 24px 28px; display: flex; flex-direction: column; gap: 24px; }
+    .profile-type-card {
+      background: linear-gradient(135deg, rgba(29,185,84,.12), rgba(29,185,84,.04));
+      border: 1px solid rgba(29,185,84,.2); border-radius: 18px; padding: 22px;
+    }
+    .profile-type-label {
+      font-size: 1.35rem; font-weight: 800; color: #c8ffd4; margin-bottom: 8px;
+    }
+    .profile-type-desc { font-size: 0.88rem; color: var(--muted); line-height: 1.55; }
+    .profile-stats { display: grid; grid-template-columns: repeat(3,1fr); gap: 12px; }
+    .profile-stat {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 14px; padding: 16px 12px; text-align: center;
+    }
+    .profile-stat-val { font-size: 1.3rem; font-weight: 800; color: var(--green); }
+    .profile-stat-key { font-size: 0.72rem; color: var(--muted); margin-top: 4px; }
+    .profile-graph-title { font-size: 0.9rem; font-weight: 700; color: var(--muted); margin-bottom: 14px; }
+    .profile-reset-btn {
+      background: transparent; border: 1px solid rgba(255,255,255,.12);
+      border-radius: 12px; padding: 10px; color: var(--muted);
+      font-size: 0.83rem; cursor: pointer; text-align: center;
+      transition: background .2s, color .2s;
+    }
+    .profile-reset-btn:hover { background: rgba(255,255,255,.06); color: #fff; }
+
+    /* ── AI Assistant Widget ───────────────────────────── */
+    .assistant-widget {
+      position: fixed; right: 24px; bottom: 24px; z-index: 500;
+      width: min(380px, calc(100vw - 32px)); pointer-events: none;
+    }
+    .assistant-card {
+      display: flex; align-items: flex-start; gap: 12px;
+      background: rgba(12,12,12,.97); border: 1px solid rgba(255,255,255,.1);
+      border-radius: 26px; padding: 18px; backdrop-filter: blur(24px);
+      box-shadow: 0 24px 80px rgba(0,0,0,.55); pointer-events: all;
+      opacity: 0; animation: assistantIn .7s ease 4.2s forwards;
+    }
+    @keyframes assistantIn {
+      from { opacity:0; transform:translateY(18px); }
+      to   { opacity:1; transform:translateY(0); }
+    }
+    .assistant-card.minimized {
+      width: 72px; height: 72px; border-radius: 20px;
+      justify-content: center; align-items: center; padding: 0;
+      overflow: hidden; cursor: pointer;
+    }
+    .assistant-card.minimized .assistant-body,
+    .assistant-card.minimized .close-btn { display: none; }
+    .assistant-icon {
+      flex-shrink: 0; width: 58px; height: 58px; border-radius: 18px;
+      background: linear-gradient(180deg,#202020,#0e0e0e);
+      border: 1px solid rgba(255,255,255,.07);
+      position: relative; display: flex; align-items: center; justify-content: center;
+    }
+    .assistant-icon::before, .assistant-icon::after {
+      content: ''; position: absolute; width: 14px; height: 22px;
+      background: #111; border-radius: 14px 14px 10px 10px; top: 6px;
+    }
+    .assistant-icon::before { left: 8px;  transform: rotate(-22deg); }
+    .assistant-icon::after  { right: 8px; transform: rotate(22deg);  }
+    .dog-face {
+      width: 38px; height: 38px; border-radius: 50%;
+      background: linear-gradient(180deg,var(--green),#12a55c);
+      box-shadow: inset 0 4px 10px rgba(0,0,0,.22);
+      position: relative; overflow: hidden;
+    }
+    .dog-face::before, .dog-face::after {
+      content: ''; position: absolute; width: 7px; height: 7px;
+      background: #060606; border-radius: 50%; top: 13px;
+    }
+    .dog-face::before { left: 9px; }
+    .dog-face::after  { right: 9px; }
+    .dog-mouth {
+      position: absolute; left: 50%; bottom: 8px;
+      width: 13px; height: 5px; background: rgba(0,0,0,.32);
+      border-radius: 999px; transform: translateX(-50%);
+    }
+    .assistant-body { flex: 1; display: flex; flex-direction: column; gap: 11px; min-width: 0; }
+    .assistant-text {
+      background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+      border-radius: 16px; padding: 13px 15px; font-size: 0.91rem;
+      line-height: 1.55; color: #efefef;
+    }
+    .assistant-text span { color: #c8ffd4; font-weight: 600; }
+    .assistant-hint {
+      background: rgba(29,185,84,.08); border: 1px solid rgba(29,185,84,.18);
+      border-radius: 12px; padding: 10px 13px; font-size: 0.83rem;
+      color: #a8e6bb; line-height: 1.4; display: none;
+    }
+    .assistant-hint.show { display: block; }
+    .hint-action-btns { display: flex; gap: 7px; margin-top: 7px; flex-wrap: wrap; }
+    .hint-action-btn {
+      background: rgba(29,185,84,.15); border: 1px solid rgba(29,185,84,.3);
+      border-radius: 999px; padding: 5px 12px; font-size: 0.79rem;
+      color: #c8ffd4; cursor: pointer; transition: background .2s;
+    }
+    .hint-action-btn:hover { background: rgba(29,185,84,.3); }
+    .mood-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+    .mood-btn {
+      border: none; border-radius: 999px;
+      background: rgba(29,185,84,.12); color: #c8ffd4;
+      padding: 8px 13px; font-size: 0.87rem; cursor: pointer;
+      transition: background .2s, transform .15s;
+    }
+    .mood-btn:hover { background: rgba(29,185,84,.3); transform: translateY(-1px); }
+    .mood-input-row { display: flex; gap: 8px; }
+    .mood-input {
+      flex: 1; background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.1);
+      border-radius: 999px; padding: 9px 15px; color: #fff; font-size: 0.88rem;
+      outline: none; min-width: 0; transition: border-color .2s;
+    }
+    .mood-input:focus { border-color: var(--green); }
+    .mood-input::placeholder { color: #494949; }
+    .mood-submit {
+      width: 38px; height: 38px; border-radius: 50%; background: var(--green);
+      border: none; color: #000; font-size: 1.1rem; font-weight: 700;
+      cursor: pointer; flex-shrink: 0; display: flex; align-items: center;
+      justify-content: center; transition: background .2s;
+    }
+    .mood-submit:hover { background: var(--green-hi); }
+    .close-btn {
+      background: transparent; border: none; color: rgba(255,255,255,.35);
+      font-size: 1.4rem; cursor: pointer; padding: 4px 2px; line-height: 1;
+      flex-shrink: 0; align-self: flex-start; transition: color .2s;
+    }
+    .close-btn:hover { color: #fff; }
+
+    /* ── Genre Carousel ────────────────────────────────── */
+    .carousel-section { padding: 48px 0 52px; position: relative; }
+    .carousel-header {
+      display: flex; justify-content: space-between; align-items: flex-end;
+      padding: 0 36px; margin-bottom: 24px;
+    }
+    .carousel-nav { display: flex; gap: 10px; }
+    .carousel-nav-btn {
+      width: 40px; height: 40px; border-radius: 50%;
+      background: var(--surface2); border: 1px solid var(--border);
+      color: var(--text); font-size: 1rem; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: background .2s, border-color .2s, color .2s;
+    }
+    .carousel-nav-btn:hover { background: var(--green); border-color: var(--green); color: #000; }
+    .carousel-wrapper {
+      overflow-x: scroll; overflow-y: visible; scrollbar-width: none;
+      cursor: grab; padding: 10px 36px 18px; -webkit-overflow-scrolling: touch;
+    }
+    .carousel-wrapper::-webkit-scrollbar { display: none; }
+    .carousel-wrapper.is-dragging { cursor: grabbing; user-select: none; }
+    .carousel-section::before, .carousel-section::after {
+      content: ''; position: absolute; top: 0; bottom: 0; width: 80px;
+      z-index: 2; pointer-events: none;
+    }
+    .carousel-section::before { left: 0; background: linear-gradient(to right, var(--bg) 20%, transparent); }
+    .carousel-section::after  { right: 0; background: linear-gradient(to left,  var(--bg) 20%, transparent); }
+    .carousel-track { display: flex; gap: 16px; width: max-content; }
+    .genre-card {
+      flex-shrink: 0; width: 200px; height: 285px; border-radius: 18px;
+      overflow: hidden; position: relative; cursor: pointer;
+      background-size: cover; background-position: center;
+      background-color: var(--surface);
+      transition: transform .32s ease, box-shadow .32s ease; user-select: none;
+    }
+    .genre-card:hover {
+      transform: translateY(-7px) scale(1.03);
+      box-shadow: 0 20px 52px var(--green-glow), 0 0 0 1px rgba(29,185,84,.14);
+    }
+    .genre-card-bg {
+      position: absolute; inset: 0;
+      background: linear-gradient(135deg, var(--gc1, #1a1a1a), var(--gc2, #111));
+    }
+    .genre-card-overlay {
+      position: absolute; inset: 0;
+      background: linear-gradient(180deg, rgba(0,0,0,.05) 0%, rgba(0,0,0,.75) 100%);
+      pointer-events: none;
+    }
+    .genre-card-emoji {
+      position: absolute; top: 50%; left: 50%; transform: translate(-50%,-62%);
+      font-size: 3.2rem; line-height: 1;
+    }
+    .genre-card-explore {
+      position: absolute; top: 14px; right: 14px;
+      width: 36px; height: 36px; border-radius: 50%;
+      background: rgba(29,185,84,.92); display: flex; align-items: center;
+      justify-content: center; font-size: 0.82rem; color: #000; font-weight: 700;
+      z-index: 2; opacity: 0; transform: scale(.7); transition: opacity .22s, transform .22s;
+    }
+    .genre-card:hover .genre-card-explore { opacity: 1; transform: scale(1); }
+    .genre-card-content { position: absolute; bottom: 0; left: 0; right: 0; padding: 16px; z-index: 1; }
+    .genre-card-title { font-size: 1.08rem; font-weight: 800; margin-bottom: 4px; }
+    .genre-card-desc {
+      font-size: 0.76rem; color: rgba(255,255,255,.65); line-height: 1.4;
+      display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* ── Responsive ────────────────────────────────────── */
+    @media (max-width: 860px) {
+      .app-header { grid-template-columns: auto 1fr; grid-template-rows: auto auto; padding: 13px 20px; gap: 10px; }
+      .header-right { display: none; }
+      .search-wrap { grid-column: 1 / -1; max-width: 100%; }
+      .section, .playlist-section, .blend-section, .emotion-graph-section { padding-left: 20px; padding-right: 20px; }
+      .mood-center { padding: 32px 20px 40px; }
+      .mood-presets-scroll { margin: 0 -20px; padding: 8px 20px 16px; }
+      .vibe-banner { padding: 12px 20px; }
+      .modal-inner { padding: 24px 20px; }
+      .slider-row { grid-template-columns: 90px 1fr 90px; gap: 10px; }
+      .slider-label-left, .slider-label-right { font-size: 0.78rem; }
+    }
+    @media (max-width: 560px) {
+      .modal-header h2 { font-size: 1.5rem; }
+      .song-item { grid-template-columns: 56px 1fr; gap: 12px; }
+      .song-play { grid-column: 1 / -1; width: 100%; text-align: center; }
+      .slider-row { grid-template-columns: 1fr; }
+      .slider-label-left, .slider-label-right { text-align: left; }
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Splash ───────────────────────────────────────────── -->
+<div id="splash">
+  <div class="splash-logo">VibeTunes</div>
+  <div class="splash-tagline">Find your perfect rhythm</div>
+</div>
+
+<!-- ── Main App ─────────────────────────────────────────── -->
+<div id="mainApp">
+
+  <!-- Header -->
+  <header class="app-header">
+    <div class="header-logo">VibeTunes</div>
+    <div class="search-wrap">
+      <input id="globalSearch" type="text" placeholder="Search music or describe your mood..." />
+      <button class="search-btn" onclick="runSearch()">Search</button>
+    </div>
+    <div class="header-right">
+      <button class="continue-vibe-btn" id="continueVibeBtn" onclick="runContinueVibe()" style="display:none">
+        <span class="continue-dot"></span>
+        Continue <span id="continueVibeName">Vibe</span>
+      </button>
+      <button class="profile-btn" onclick="openProfilePanel()">Profile 🎧</button>
+      <div class="header-greeting" id="greeting">Hey there 👋</div>
+    </div>
+  </header>
+
+  <!-- Daily Vibe Banner -->
+  <div class="vibe-banner">
+    <div class="vibe-dot"></div>
+    <span id="dailyVibe">Loading today's vibe...</span>
+  </div>
+
+  <!-- ── Mood Control Center ──────────────────────────── -->
+  <div class="mood-center">
+    <div class="mood-center-inner">
+      <div class="mood-center-top">
+        <div>
+          <h2 class="section-heading">How are you feeling?</h2>
+          <p class="section-sub" style="margin-bottom:0">Pick a mood or tune the sliders — AI matches the music</p>
+        </div>
+      </div>
+
+      <!-- Mood Preset Cards -->
+      <div class="mood-presets-scroll">
+        <div class="mood-presets" id="moodPresets">
+          <div class="mood-preset-card" data-mood="chill" style="--card-accent:#7eb5a6" onclick="selectMoodPreset('chill','chill lo-fi relax ambient')">
+            <div class="mpc-emoji">😌</div><div class="mpc-name">Chill</div><div class="mpc-desc">Lo-fi, ambient</div>
+          </div>
+          <div class="mood-preset-card" data-mood="hype" style="--card-accent:#ff6b35" onclick="selectMoodPreset('hype','trap EDM hype energy banger')">
+            <div class="mpc-emoji">🔥</div><div class="mpc-name">Hype</div><div class="mpc-desc">Trap, EDM, drill</div>
+          </div>
+          <div class="mood-preset-card" data-mood="sad" style="--card-accent:#6b8cba" onclick="selectMoodPreset('sad','sad acoustic indie emotional slow')">
+            <div class="mpc-emoji">💔</div><div class="mpc-name">Sad</div><div class="mpc-desc">Acoustic, indie</div>
+          </div>
+          <div class="mood-preset-card" data-mood="focus" style="--card-accent:#a78bfa" onclick="selectMoodPreset('focus','focus study instrumental classical')">
+            <div class="mpc-emoji">📚</div><div class="mpc-name">Focus</div><div class="mpc-desc">Instrumental, lo-fi</div>
+          </div>
+          <div class="mood-preset-card" data-mood="party" style="--card-accent:#f59e0b" onclick="selectMoodPreset('party','party dance hits upbeat banger')">
+            <div class="mpc-emoji">🎉</div><div class="mpc-name">Party</div><div class="mpc-desc">Dance, pop, EDM</div>
+          </div>
+          <div class="mood-preset-card" data-mood="sleep" style="--card-accent:#60a5fa" onclick="selectMoodPreset('sleep','sleep ambient calm gentle')">
+            <div class="mpc-emoji">🌙</div><div class="mpc-name">Sleep</div><div class="mpc-desc">Ambient, soft</div>
+          </div>
+          <div class="mood-preset-card" data-mood="workout" style="--card-accent:#ef4444" onclick="selectMoodPreset('workout','workout gym power energy')">
+            <div class="mpc-emoji">💪</div><div class="mpc-name">Workout</div><div class="mpc-desc">Gym trap, EDM</div>
+          </div>
+          <div class="mood-preset-card" data-mood="romantic" style="--card-accent:#f472b6" onclick="selectMoodPreset('romantic','romantic R&B love soul slow jam')">
+            <div class="mpc-emoji">💕</div><div class="mpc-name">Romantic</div><div class="mpc-desc">R&B, soul, neo-soul</div>
+          </div>
+          <div class="mood-preset-card" data-mood="late_night" style="--card-accent:#3b82f6" onclick="selectMoodPreset('late_night','late night drive synthwave chill')">
+            <div class="mpc-emoji">🌃</div><div class="mpc-name">Late Night</div><div class="mpc-desc">Synthwave, drive</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sliders -->
+      <div class="sliders-zone">
+        <div class="slider-row">
+          <div class="slider-label-left">😴 Calm</div>
+          <div class="slider-track-wrap">
+            <input type="range" class="mood-range" id="energySlider" min="0" max="100" value="50" />
+          </div>
+          <div class="slider-label-right">⚡ Energetic</div>
+        </div>
+        <div class="slider-row">
+          <div class="slider-label-left">💔 Sad</div>
+          <div class="slider-track-wrap">
+            <input type="range" class="mood-range" id="valenceSlider" min="0" max="100" value="50" />
+          </div>
+          <div class="slider-label-right">😊 Happy</div>
+        </div>
+      </div>
+
+      <!-- Slider Preview -->
+      <div class="slider-preview">
+        <div class="slider-preview-label">Current vibe:</div>
+        <div class="slider-vibe-badge" id="sliderVibeBadge">🎵 Balanced</div>
+        <button class="slider-go-btn" onclick="runSliderRecommend()">Get Recommendations →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Genre Carousel -->
+  <div class="carousel-section">
+    <div class="carousel-header">
+      <div>
+        <h2 class="section-heading" style="margin-bottom:4px">Browse by Genre</h2>
+        <p class="section-sub" style="margin-bottom:0">Drag or swipe — click any card to get AI picks</p>
+      </div>
+      <div class="carousel-nav">
+        <button class="carousel-nav-btn" id="carouselPrev">&#8592;</button>
+        <button class="carousel-nav-btn" id="carouselNext">&#8594;</button>
+      </div>
+    </div>
+    <div class="carousel-wrapper" id="carouselWrapper">
+      <div class="carousel-track" id="carouselTrack"></div>
+    </div>
+  </div>
+
+  <!-- AI Playlist Generator -->
+  <div class="playlist-section">
+    <h2 class="section-heading">AI Playlist Generator</h2>
+    <p class="section-sub">Describe any vibe and get a custom playlist in seconds</p>
+    <div class="playlist-input-wrap">
+      <input class="playlist-input" id="playlistPrompt" type="text"
+             placeholder="e.g. midnight drive, songs like Drake but calmer, study with rain sounds..." />
+      <button class="playlist-go-btn" onclick="runPlaylistPrompt()">Generate 🎵</button>
+    </div>
+    <div class="prompt-chips">
+      <span class="prompt-chip" onclick="setPromptChip(this)">🌙 Midnight drive playlist</span>
+      <span class="prompt-chip" onclick="setPromptChip(this)">📚 Study music with focus beats</span>
+      <span class="prompt-chip" onclick="setPromptChip(this)">🏃 Running mix high energy</span>
+      <span class="prompt-chip" onclick="setPromptChip(this)">💔 Sad songs for a rainy day</span>
+      <span class="prompt-chip" onclick="setPromptChip(this)">🎉 Party anthems 2024</span>
+      <span class="prompt-chip" onclick="setPromptChip(this)">☕ Chill Sunday morning vibes</span>
+      <span class="prompt-chip" onclick="setPromptChip(this)">🌍 Global afrobeats heat</span>
+      <span class="prompt-chip" onclick="setPromptChip(this)">👻 Dark phonk drift music</span>
+    </div>
+  </div>
+
+  <!-- Genre Blend -->
+  <div class="blend-section">
+    <div class="blend-inner">
+      <h3>Smart Genre Blending 🎛️</h3>
+      <p>Mix two genres and let AI find the perfect hybrid tracks</p>
+      <div class="blend-controls">
+        <select class="blend-select" id="blendGenre1">
+          <option value="">Pick first genre...</option>
+          <option>Hip-Hop</option><option>R&B</option><option>Pop</option>
+          <option>Rock</option><option>EDM</option><option>Jazz</option>
+          <option>Classical</option><option>Indie</option><option>Afrobeats</option>
+          <option>Latin Pop</option><option>K-Pop</option><option>Reggaeton</option>
+          <option>Lo-fi</option><option>Trap</option><option>Drill</option>
+          <option>Phonk</option><option>Neo-Soul</option><option>Cinematic</option>
+          <option>Psychedelic</option><option>Post-Rock</option><option>Hyperpop</option>
+          <option>Cloud Rap</option><option>Bedroom Pop</option><option>Dancehall</option>
+        </select>
+        <span class="blend-plus">+</span>
+        <select class="blend-select" id="blendGenre2">
+          <option value="">Pick second genre...</option>
+          <option>Hip-Hop</option><option>R&B</option><option>Pop</option>
+          <option>Rock</option><option>EDM</option><option>Jazz</option>
+          <option>Classical</option><option>Indie</option><option>Afrobeats</option>
+          <option>Latin Pop</option><option>K-Pop</option><option>Reggaeton</option>
+          <option>Lo-fi</option><option>Trap</option><option>Drill</option>
+          <option>Phonk</option><option>Neo-Soul</option><option>Cinematic</option>
+          <option>Psychedelic</option><option>Post-Rock</option><option>Hyperpop</option>
+          <option>Cloud Rap</option><option>Bedroom Pop</option><option>Dancehall</option>
+        </select>
+        <button class="blend-btn" onclick="runGenreBlend()">Blend →</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Curated Music Clusters -->
+  <div class="section">
+    <h2 class="section-heading">Curated Music Clusters</h2>
+    <p class="section-sub">Choose a vibe and let AI suggest the perfect playlist for your mood.</p>
+    <div class="category-grid">
+      {% for category in categories %}
+      <div class="category-card"
+           data-index="{{ loop.index0 }}"
+           data-images='{{ category.images|tojson }}'
+           style="background-image: url('{{ category.images[0] }}');"
+           onclick="openCategoryView({{ loop.index0 }})">
+        <div class="card-overlay"></div>
+        <div class="play-badge">▶</div>
+        <div class="card-content">
+          <div>
+            <h3>{{ category.name }}</h3>
+            <p>{{ category.description }}</p>
+          </div>
+          <div class="card-footer">
+            <div class="album-stack">
+              {% for thumb in category.images[:3] %}
+              <img src="{{ thumb }}" alt="" />
+              {% endfor %}
+            </div>
+            <button class="explore-btn" type="button"
+              onclick="event.stopPropagation(); openCategoryView({{ loop.index0 }})">
+              Explore
+            </button>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+
+  <!-- Emotion Graph -->
+  <div class="emotion-graph-section">
+    <div class="emotion-graph-card">
+      <div class="emotion-graph-header">
+        <div>
+          <h2 class="section-heading" style="font-size:1.4rem;margin-bottom:4px">Your Mood Trends 📊</h2>
+          <p style="color:var(--muted);font-size:0.87rem">Based on your listening sessions this session</p>
+        </div>
+        <div class="emotion-stat-row" id="emotionStats"></div>
+      </div>
+      <div id="emotionGraph"></div>
+    </div>
+  </div>
+
+  <!-- Why VibeTunes -->
+  <div class="section" style="padding-top:0">
+    <h2 class="section-heading" style="text-align:center">Why VibeTunes?</h2>
+    <div class="feature-grid">
+      <div class="feature-card">
+        <div class="feature-icon">🧠</div>
+        <h3>Mood-to-Music Engine</h3>
+        <p>9 mood presets + energy/valence sliders map your feelings to perfectly matched sounds.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎵</div>
+        <h3>Real Spotify Data</h3>
+        <p>Direct integration with Spotify for authentic tracks, album art and preview links.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">📊</div>
+        <h3>Listening Personality</h3>
+        <p>Your profile evolves with every session — discover your listening archetype.</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">🎛️</div>
+        <h3>Smart Genre Blending</h3>
+        <p>Mix any two genres for AI-curated hybrid playlists you won't find anywhere else.</p>
+      </div>
+    </div>
+  </div>
+
+</div><!-- /#mainApp -->
+
+<!-- ── Category Modal ──────────────────────────────────── -->
+<div id="categoryModal" class="category-modal" onclick="closeBgClick(event)">
+  <div class="modal-inner">
+    <div class="modal-header">
+      <div>
+        <h2 id="modalTitle">Category</h2>
+        <p id="modalDesc">Explore the curated playlist for this vibe.</p>
+      </div>
+      <button class="modal-close" onclick="closeModal()">← Back</button>
+    </div>
+    <div class="song-scroll" id="songListMask">
+      <div class="song-list" id="songList"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ── Profile Panel ───────────────────────────────────── -->
+<div class="profile-overlay" id="profileOverlay" onclick="closeProfilePanel()"></div>
+<div class="profile-panel" id="profilePanel">
+  <div class="profile-panel-header">
+    <h3>Your Listening Profile</h3>
+    <button class="profile-close-btn" onclick="closeProfilePanel()">×</button>
+  </div>
+  <div class="profile-panel-body">
+    <div class="profile-type-card">
+      <div class="profile-type-label" id="profileType">Fresh Listener 🎧</div>
+      <div class="profile-type-desc" id="profileDesc">Your musical identity is still forming — keep exploring</div>
+    </div>
+    <div class="profile-stats">
+      <div class="profile-stat">
+        <div class="profile-stat-val" id="profileTopMood">—</div>
+        <div class="profile-stat-key">Top Mood</div>
+      </div>
+      <div class="profile-stat">
+        <div class="profile-stat-val" id="profileSessions">0</div>
+        <div class="profile-stat-key">Sessions</div>
+      </div>
+      <div class="profile-stat">
+        <div class="profile-stat-val" id="profileEnergy">—</div>
+        <div class="profile-stat-key">Avg Energy</div>
+      </div>
+    </div>
+    <div>
+      <div class="profile-graph-title">Mood Distribution</div>
+      <div class="bar-chart" id="profileBars"></div>
+    </div>
+    <button class="profile-reset-btn" onclick="resetHistory()">Reset listening history</button>
+  </div>
+</div>
+
+<!-- ── AI Assistant Widget ─────────────────────────────── -->
+<div class="assistant-widget">
+  <div class="assistant-card" id="assistantCard" onclick="expandAssistant(event)">
+    <div class="assistant-icon">
+      <div class="dog-face"><div class="dog-mouth"></div></div>
+    </div>
+    <div class="assistant-body" id="assistantBody">
+      <div class="assistant-text" id="assistantText">
+        Hey! What's your mood today? 🎧
+      </div>
+      <div class="assistant-hint" id="assistantHint"></div>
+      <div class="mood-buttons">
+        <button class="mood-btn" onclick="selectMood('Chill')">Chill 😌</button>
+        <button class="mood-btn" onclick="selectMood('Happy')">Happy 😊</button>
+        <button class="mood-btn" onclick="selectMood('Sad')">Sad 😔</button>
+        <button class="mood-btn" onclick="selectMood('Focus')">Focus 📚</button>
+        <button class="mood-btn" onclick="selectMood('Party')">Party 🔥</button>
+      </div>
+      <div class="mood-input-row">
+        <input class="mood-input" id="moodInput" type="text" placeholder="Or describe your mood..." />
+        <button class="mood-submit" onclick="submitMood()">→</button>
+      </div>
+    </div>
+    <button class="close-btn" onclick="event.stopPropagation(); minimizeAssistant()">×</button>
+  </div>
+</div>
+
+<script>
+/* ── Data ──────────────────────────────────────────────── */
+const categoryData = {{ categories|tojson }};
+const saveScroll   = {};
+let activeCatIndex = null;
+let loopLock       = false;
+
+/* ── Genre Data (carousel) ─────────────────────────────── */
+const genreData = [
+  // Core Mainstream
+  {name:'Hip-Hop',     emoji:'🎤', desc:'Bars, beats & culture',         gc1:'#1a0a00', gc2:'#2d1500', query:'hip hop rap beats'},
+  {name:'R&B',         emoji:'🎶', desc:'Soul, rhythm & emotion',        gc1:'#1a0012', gc2:'#2d0020', query:'R&B soul smooth'},
+  {name:'Pop',         emoji:'✨', desc:'Chart-topping anthems',         gc1:'#1a1200', gc2:'#2d1f00', query:'pop hits top charts'},
+  {name:'Rock',        emoji:'🎸', desc:'Guitars and attitude',          gc1:'#1a0000', gc2:'#2d0800', query:'rock alternative guitar'},
+  {name:'EDM',         emoji:'💃', desc:'Drops that hit hard',           gc1:'#0d0020', gc2:'#1a0035', query:'EDM electronic dance'},
+  {name:'Jazz',        emoji:'🎷', desc:'Smooth and improvisational',    gc1:'#1a0e00', gc2:'#2d1a00', query:'jazz smooth standards'},
+  {name:'Classical',   emoji:'🎻', desc:'Timeless orchestral brilliance',gc1:'#001020', gc2:'#001a35', query:'classical orchestra piano'},
+  {name:'Indie',       emoji:'🌿', desc:'Independent and authentic',     gc1:'#001a08', gc2:'#002d12', query:'indie alternative folk'},
+  // Mood-based
+  {name:'Chill Beats', emoji:'☕', desc:'Study and chill sessions',      gc1:'#071a17', gc2:'#0e2d28', query:'chill lo-fi beats study'},
+  {name:'Focus / Study',emoji:'📚',desc:'Deep work soundscapes',         gc1:'#0d0020', gc2:'#150030', query:'focus study instrumental'},
+  {name:'Sleep / Ambient',emoji:'🌙',desc:'Drift off peacefully',        gc1:'#00091a', gc2:'#000f2d', query:'sleep ambient calm gentle'},
+  {name:'Sad / Emotional',emoji:'💔',desc:'Feel every word',             gc1:'#050b1a', gc2:'#091425', query:'sad emotional acoustic indie'},
+  {name:'Happy Vibes', emoji:'☀️', desc:'Pure joy in audio form',        gc1:'#1a1400', gc2:'#2d2200', query:'happy upbeat feel-good'},
+  {name:'Late Night Drive',emoji:'🌃',desc:'Windows down at 2am',        gc1:'#000510', gc2:'#000a1a', query:'late night drive synthwave'},
+  // Global
+  {name:'Afrobeats',   emoji:'🌍', desc:'African rhythm goes global',    gc1:'#1a0e00', gc2:'#2d1800', query:'afrobeats wizkid burna boy'},
+  {name:'Latin Pop',   emoji:'💃', desc:'Reggaeton, cumbia, heat',       gc1:'#1a0000', gc2:'#2d0505', query:'latin pop reggaeton bad bunny'},
+  {name:'K-Pop',       emoji:'✨', desc:'Precision pop perfection',      gc1:'#1a0018', gc2:'#2d0025', query:'kpop bts blackpink'},
+  {name:'Bollywood',   emoji:'🎬', desc:'Drama, dance & emotion',        gc1:'#1a0c00', gc2:'#2d1800', query:'bollywood hindi hits'},
+  {name:'Reggaeton',   emoji:'🔥', desc:'Perreo and street heat',        gc1:'#180000', gc2:'#280000', query:'reggaeton urbano'},
+  {name:'Dancehall',   emoji:'🏝️', desc:'Caribbean riddims & flex',      gc1:'#001a0a', gc2:'#002d12', query:'dancehall reggae caribbean'},
+  {name:'Arabic Pop',  emoji:'🌙', desc:'Rich melodies, deep emotion',   gc1:'#100e00', gc2:'#1e1a00', query:'arabic pop music'},
+  // Energy-based
+  {name:'Workout',     emoji:'💪', desc:'Every rep hits harder',         gc1:'#1a0000', gc2:'#2d0000', query:'workout gym energy power'},
+  {name:'Party Anthems',emoji:'🎊',desc:'The whole room moves',          gc1:'#1a1000', gc2:'#2d1c00', query:'party anthems dance hits'},
+  {name:'Running Mix', emoji:'🏃', desc:'Keep the pace alive',           gc1:'#140800', gc2:'#221200', query:'running mix fast tempo'},
+  {name:'Hype / Trap', emoji:'⚡', desc:'Dark beats, cold energy',       gc1:'#060606', gc2:'#101010', query:'trap hype dark beats'},
+  {name:'Gaming Music',emoji:'🎮', desc:'Soundtrack your session',       gc1:'#0a0020', gc2:'#120035', query:'gaming music intense epic'},
+  // Modern Internet
+  {name:'Lo-fi Hip-Hop',emoji:'🎧',desc:'Chill beats, heavy soul',       gc1:'#071a17', gc2:'#0e2520', query:'lo-fi hip hop chill beats'},
+  {name:'Bedroom Pop', emoji:'🛏️', desc:'Intimate, raw, honest',         gc1:'#1a0015', gc2:'#280020', query:'bedroom pop indie dreamy'},
+  {name:'Drill',       emoji:'🔩', desc:'Dark, cold, cinematic',         gc1:'#050505', gc2:'#0e0e0e', query:'drill uk chicago ny'},
+  {name:'Phonk',       emoji:'👻', desc:'Drift into the void',           gc1:'#0a0015', gc2:'#120020', query:'phonk dark drift'},
+  {name:'Cloud Rap',   emoji:'☁️', desc:'Floaty, hazy, ethereal',        gc1:'#001020', gc2:'#001530', query:'cloud rap ethereal hazy'},
+  {name:'Hyperpop',    emoji:'💥', desc:'Distorted, chaotic, wild',      gc1:'#1a0020', gc2:'#2a0035', query:'hyperpop 100 gecs'},
+  // Experimental
+  {name:'Neo-Soul',    emoji:'🌟', desc:'Soul with modern depth',        gc1:'#150900', gc2:'#221000', query:'neo soul R&B modern'},
+  {name:'Cinematic',   emoji:'🎬', desc:'Score your imagination',        gc1:'#050810', gc2:'#080c1a', query:'cinematic film score epic'},
+  {name:'Psychedelic', emoji:'🌀', desc:'Expand your sonic mind',        gc1:'#0d0020', gc2:'#160030', query:'psychedelic rock indie'},
+  {name:'Post-Rock',   emoji:'🏔️', desc:'Build, release, transcend',     gc1:'#080a0c', gc2:'#10131a', query:'post rock instrumental epic'},
+  {name:'PluggnB',     emoji:'🌌', desc:'Dark trap meets R&B',           gc1:'#0a0015', gc2:'#100020', query:'pluggnb dark R&B trap'},
+];
+
+/* ── Fallback Song Dataset ─────────────────────────────── */
+const FALLBACK_DATA = {
+  chill: [
+    {id:'c1',title:'Sunset Lover',     artist:'Petit Biscuit',   image:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Sunset%20Lover%20Petit%20Biscuit',   explanation:'A dreamy electronic track built for unwinding and easy moments.'},
+    {id:'c2',title:'Ocean Eyes',       artist:'Billie Eilish',   image:'https://images.unsplash.com/photo-1520975910684-0e10ebcfc2cb?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Ocean%20Eyes%20Billie%20Eilish',   explanation:'Soft whispered vocals over minimalist production — pure chill energy.'},
+    {id:'c3',title:'Shelter',          artist:'Porter Robinson', image:'https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Shelter%20Porter%20Robinson',       explanation:'Warm and enveloping — built for peaceful, calm moments.'},
+    {id:'c4',title:'Breezeblocks',     artist:'alt-J',           image:'https://images.unsplash.com/photo-1497032205916-ac775f0649ae?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Breezeblocks%20alt-J',             explanation:'Ethereal layers and hypnotic rhythm — ideal for deep relaxation.'},
+    {id:'c5',title:'Weightless',       artist:'Marconi Union',   image:'https://images.unsplash.com/photo-1511376777868-611b54f68947?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Weightless%20Marconi%20Union',     explanation:'Scientifically engineered to reduce anxiety and induce calm.'},
+  ],
+  hype: [
+    {id:'h1',title:'SICKO MODE',       artist:'Travis Scott',    image:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/SICKO%20MODE%20Travis%20Scott',    explanation:'Dark, unpredictable and intense — the blueprint for modern hype.'},
+    {id:'h2',title:"God's Plan",       artist:'Drake',           image:'https://images.unsplash.com/photo-1515150144380-bca1bb3c7f30?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Gods%20Plan%20Drake',             explanation:'The confidence in this track is infectious — pure high-vibe energy.'},
+    {id:'h3',title:'HUMBLE.',          artist:'Kendrick Lamar',  image:'https://images.unsplash.com/photo-1497032205916-ac775f0649ae?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/HUMBLE%20Kendrick%20Lamar',       explanation:'Commanding delivery and hard-hitting production — undeniably hype.'},
+    {id:'h4',title:'Titanium',         artist:'David Guetta ft. Sia',image:'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Titanium%20David%20Guetta', explanation:'Built-up energy with an explosive drop — the ultimate hype anthem.'},
+    {id:'h5',title:"Can't Hold Us",    artist:'Macklemore',      image:'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Cant%20Hold%20Us%20Macklemore',  explanation:'Triumphant horns and rapid-fire delivery — impossible not to feel hyped.'},
+  ],
+  sad: [
+    {id:'s1',title:'Someone Like You', artist:'Adele',           image:'https://images.unsplash.com/photo-1532634896-26909d0d7a1f?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Someone%20Like%20You%20Adele',     explanation:'Raw, aching vocals that speak directly to loss and longing.'},
+    {id:'s2',title:'Skinny Love',      artist:'Bon Iver',        image:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Skinny%20Love%20Bon%20Iver',     explanation:'Fragile, stripped-back folk that captures vulnerability perfectly.'},
+    {id:'s3',title:'The Night We Met', artist:'Lord Huron',      image:'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/The%20Night%20We%20Met%20Lord%20Huron', explanation:'A haunting nostalgic song about loss that resonates deep in the soul.'},
+    {id:'s4',title:'Motion Sickness',  artist:'Phoebe Bridgers', image:'https://images.unsplash.com/photo-1511376777868-611b54f68947?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Motion%20Sickness%20Phoebe%20Bridgers', explanation:'Indie melancholy at its finest — emotionally honest and cathartic.'},
+    {id:'s5',title:'Liability',        artist:'Lorde',           image:'https://images.unsplash.com/photo-1515150144380-bca1bb3c7f30?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Liability%20Lorde',             explanation:'Sparse piano and raw confessional lyrics — deeply emotional.'},
+  ],
+  focus: [
+    {id:'f1',title:'Clair de Lune',    artist:'Debussy',         image:'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Clair%20de%20Lune%20Debussy',   explanation:'Timeless classical piano that clears the mind and sharpens focus.'},
+    {id:'f2',title:'Intro',            artist:'The xx',          image:'https://images.unsplash.com/photo-1497032205916-ac775f0649ae?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Intro%20The%20xx',             explanation:'Minimalist guitar and sparse sound — perfect for deep work.'},
+    {id:'f3',title:'Experience',       artist:'Ludovico Einaudi',image:'https://images.unsplash.com/photo-1515150144380-bca1bb3c7f30?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Experience%20Ludovico%20Einaudi', explanation:'Slow-building piano minimalism that creates a focused meditative state.'},
+    {id:'f4',title:'Breathe',          artist:'Télépopmusik',    image:'https://images.unsplash.com/photo-1523206489230-c012a6a7a88d?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Breathe%20Telepopmusik',       explanation:'Downtempo electronic with a gentle flow — ideal for sustained concentration.'},
+    {id:'f5',title:'Weightless',       artist:'Marconi Union',   image:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Weightless%20Marconi%20Union', explanation:'The ultimate focus track — engineered to reduce anxiety.'},
+  ],
+  party: [
+    {id:'p1',title:'Levitating',       artist:'Dua Lipa',        image:'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Levitating%20Dua%20Lipa',       explanation:'Disco-pop perfection that makes every room feel like a dancefloor.'},
+    {id:'p2',title:'Blinding Lights',  artist:'The Weeknd',      image:'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Blinding%20Lights%20The%20Weeknd', explanation:'Synth-driven retro-pop that never fails to get the party started.'},
+    {id:'p3',title:'About Damn Time',  artist:'Lizzo',           image:'https://images.unsplash.com/photo-1518806118471-f28b20a1d79d?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/About%20Damn%20Time%20Lizzo',   explanation:'Funk-infused disco pop with irresistible energy — total party starter.'},
+    {id:'p4',title:'Heat Waves',       artist:'Glass Animals',   image:'https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Heat%20Waves%20Glass%20Animals', explanation:'Hypnotic pop anthem with infectious energy — fills any dancefloor.'},
+    {id:'p5',title:'As It Was',        artist:'Harry Styles',    image:'https://images.unsplash.com/photo-1523206489230-c012a6a7a88d?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/As%20It%20Was%20Harry%20Styles', explanation:'Catchy, upbeat and anthemic — everyone sings along.'},
+  ],
+  sleep: [
+    {id:'sl1',title:'Gymnopedie No.1', artist:'Erik Satie',      image:'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Gymnopedie%20Satie',           explanation:'Simple slow piano arpeggios with a dreamy quality — perfect for sleep.'},
+    {id:'sl2',title:'Nuvole Bianche',  artist:'Ludovico Einaudi',image:'https://images.unsplash.com/photo-1520975910684-0e10ebcfc2cb?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Nuvole%20Bianche%20Einaudi',   explanation:'Flowing delicate piano that gently guides you into rest.'},
+    {id:'sl3',title:'Weightless',      artist:'Marconi Union',   image:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Weightless%20Marconi%20Union', explanation:'Drifting drones and slow tempo engineered to induce calm sleep.'},
+    {id:'sl4',title:'4 AM Forever',    artist:'Lostboycrow',     image:'https://images.unsplash.com/photo-1515150144380-bca1bb3c7f30?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/4%20AM%20Forever%20Lostboycrow', explanation:'Late night ambient that blurs the line between awake and dreaming.'},
+    {id:'sl5',title:'Brian\'s Lullaby',artist:'Moby',            image:'https://images.unsplash.com/photo-1511376777868-611b54f68947?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Lullaby%20Moby',             explanation:'Gentle ambient textures that ease the mind into peaceful rest.'},
+  ],
+  workout: [
+    {id:'w1',title:'Stronger',         artist:'Kanye West',      image:'https://images.unsplash.com/photo-1517649763962-0c623066013b?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Stronger%20Kanye%20West',       explanation:'Daft Punk sample turned workout anthem — timeless gym energy.'},
+    {id:'w2',title:'Eye of the Tiger', artist:'Survivor',        image:'https://images.unsplash.com/photo-1518640467707-6811f4a6ab73?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Eye%20of%20the%20Tiger%20Survivor', explanation:'The original workout anthem — still unmatched for maximum motivation.'},
+    {id:'w3',title:'Till I Collapse',  artist:'Eminem',          image:'https://images.unsplash.com/photo-1514516870927-9f02e898a860?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Till%20I%20Collapse%20Eminem',   explanation:'Relentless energy and motivational lyrics — made for pushing limits.'},
+    {id:'w4',title:'Believer',         artist:'Imagine Dragons', image:'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Believer%20Imagine%20Dragons',   explanation:'Powerful percussion and intense energy — fuel for your hardest sets.'},
+    {id:'w5',title:'Pump It',          artist:'Black Eyed Peas', image:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Pump%20It%20Black%20Eyed%20Peas', explanation:'High BPM and heavy bass — engineered to push through the last reps.'},
+  ],
+  romantic: [
+    {id:'r1',title:'All of Me',        artist:'John Legend',     image:'https://images.unsplash.com/photo-1532634896-26909d0d7a1f?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/All%20of%20Me%20John%20Legend',   explanation:'Tender piano-driven ballad about unconditional love — deeply romantic.'},
+    {id:'r2',title:'Perfect',          artist:'Ed Sheeran',      image:'https://images.unsplash.com/photo-1518806118471-f28b20a1d79d?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Perfect%20Ed%20Sheeran',         explanation:'A slow waltz that feels like dancing under soft lights — romance defined.'},
+    {id:'r3',title:'Make You Feel My Love', artist:'Adele',      image:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Make%20You%20Feel%20My%20Love%20Adele', explanation:'A declaration of devotion — powerful, tender and deeply romantic.'},
+    {id:'r4',title:'Thinking Out Loud',artist:'Ed Sheeran',      image:'https://images.unsplash.com/photo-1511376777868-611b54f68947?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Thinking%20Out%20Loud%20Ed%20Sheeran', explanation:'Soulful vocals and a classic groove — timeless romantic energy.'},
+    {id:'r5',title:'Die For You',      artist:'The Weeknd',      image:'https://images.unsplash.com/photo-1497032205916-ac775f0649ae?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Die%20For%20You%20The%20Weeknd',   explanation:'Lush synth-pop that perfectly captures deep, aching affection.'},
+  ],
+  late_night: [
+    {id:'ln1',title:'Midnight City',   artist:'M83',             image:'https://images.unsplash.com/photo-1515150144380-bca1bb3c7f30?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Midnight%20City%20M83',         explanation:'An anthemic synth-wave journey made for the open road at midnight.'},
+    {id:'ln2',title:'Do I Wanna Know?',artist:'Arctic Monkeys',  image:'https://images.unsplash.com/photo-1518806118471-f28b20a1d79d?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Do%20I%20Wanna%20Know%20Arctic%20Monkeys', explanation:'Dark slow-burning indie rock that feels right at 2am.'},
+    {id:'ln3',title:'Electric Feel',   artist:'MGMT',            image:'https://images.unsplash.com/photo-1497032205916-ac775f0649ae?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Electric%20Feel%20MGMT',         explanation:'Psychedelic groove that feels alive under city lights at night.'},
+    {id:'ln4',title:'Mystery',         artist:'The Midnight',    image:'https://images.unsplash.com/photo-1520975910684-0e10ebcfc2cb?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Mystery%20The%20Midnight',       explanation:'Synthwave nostalgia dripping with late-night atmosphere.'},
+    {id:'ln5',title:'Youth',           artist:'Glass Animals',   image:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Youth%20Glass%20Animals',         explanation:'Hazy, dreamy indie pop that perfectly captures the late-night feeling.'},
+  ],
+  default: [
+    {id:'d1',title:'Blinding Lights',  artist:'The Weeknd',      image:'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Blinding%20Lights%20The%20Weeknd', explanation:'A timeless modern pop anthem that works for any mood.'},
+    {id:'d2',title:'As It Was',        artist:'Harry Styles',    image:'https://images.unsplash.com/photo-1523206489230-c012a6a7a88d?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/As%20It%20Was%20Harry%20Styles', explanation:'Infectious, upbeat and universally loved.'},
+    {id:'d3',title:'Heat Waves',       artist:'Glass Animals',   image:'https://images.unsplash.com/photo-1515378791036-0648a3ef77b2?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Heat%20Waves%20Glass%20Animals', explanation:'Hypnotic and mood-lifting — a perfect any-time pick.'},
+    {id:'d4',title:'Levitating',       artist:'Dua Lipa',        image:'https://images.unsplash.com/photo-1470229722913-7c0e2dbbafd3?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Levitating%20Dua%20Lipa',       explanation:'Pure pop energy that elevates any moment.'},
+    {id:'d5',title:'Anti-Hero',        artist:'Taylor Swift',    image:'https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=200&q=80', spotify_url:'https://open.spotify.com/search/Anti-Hero%20Taylor%20Swift',     explanation:'Self-aware pop songwriting at its most relatable.'},
+  ],
+};
+
+const GENRE_TO_MOOD = {
+  'hip-hop':'hype','rap':'hype','trap':'hype','drill':'hype','phonk':'hype','hype':'hype',
+  'r&b':'romantic','soul':'romantic','neo-soul':'romantic','romantic':'romantic',
+  'pop':'party','dance':'party','edm':'party','party':'party','afrobeats':'party',
+  'latin':'party','kpop':'party','k-pop':'party','reggaeton':'party','dancehall':'party',
+  'chill':'chill','lo-fi':'chill','lofi':'chill','ambient':'chill','indie':'chill',
+  'bedroom':'chill','cloud':'chill','jazz':'chill','classical':'focus',
+  'focus':'focus','study':'focus','instrumental':'focus','cinematic':'focus',
+  'sleep':'sleep','calm':'sleep','gentle':'sleep',
+  'sad':'sad','emotional':'sad','acoustic':'sad','melancholic':'sad',
+  'workout':'workout','gym':'workout','running':'workout','gaming':'hype',
+  'night':'late_night','drive':'late_night','synthwave':'late_night','midnight':'late_night',
+};
+
+function getFallbackSongs(query) {
+  if (!query) return FALLBACK_DATA.default;
+  const q = query.toLowerCase();
+  for (const [keyword, moodKey] of Object.entries(GENRE_TO_MOOD)) {
+    if (q.includes(keyword)) return FALLBACK_DATA[moodKey] || FALLBACK_DATA.default;
+  }
+  for (const key of Object.keys(FALLBACK_DATA)) {
+    if (q.includes(key)) return FALLBACK_DATA[key];
+  }
+  return FALLBACK_DATA.default;
+}
+
+/* ── localStorage ──────────────────────────────────────── */
+const HISTORY_KEY = 'vt_mood_history';
+const SEEN_KEY    = 'vt_seen';
+const LAST_KEY    = 'vt_last_mood';
+
+function getMoodHistory() {
+  try { return JSON.parse(localStorage.getItem(HISTORY_KEY) || '[]'); } catch { return []; }
+}
+function addMoodHistory(mood) {
+  const h = getMoodHistory();
+  h.push({ mood, ts: Date.now() });
+  if (h.length > 100) h.splice(0, h.length - 100);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(h));
+  updateContinueVibe(mood);
+  updateEmotionGraph();
+  checkDogHint();
+}
+function resetHistory() {
+  localStorage.removeItem(HISTORY_KEY);
+  localStorage.removeItem(LAST_KEY);
+  document.getElementById('continueVibeBtn').style.display = 'none';
+  updateEmotionGraph();
+  loadProfile();
+}
+
+/* ── Greeting ──────────────────────────────────────────── */
+(function() {
+  const el = document.getElementById('greeting');
+  el.textContent = localStorage.getItem(SEEN_KEY) ? 'Welcome back 👋' : 'Welcome to VibeTunes 👋';
+  localStorage.setItem(SEEN_KEY, '1');
+})();
+
+/* ── Daily Vibe ────────────────────────────────────────── */
+(async function() {
+  const el = document.getElementById('dailyVibe');
+  const fallbacks = [
+    "Chill focus mode detected — perfect for deep work",
+    "High energy incoming — time to make something happen",
+    "Laid-back Sunday vibes, even if it's a weekday",
+    "Your playlist is about to hit different today",
+    "Ambient exploration mode: discover something new",
+    "Late-night creative energy — the best ideas come now",
+    "Morning momentum — start strong, end stronger",
+  ];
+  el.textContent = '✨ ' + fallbacks[new Date().getDay() % fallbacks.length];
+  try {
+    const res  = await fetch('/daily_vibe');
+    const data = await res.json();
+    if (data.vibe) el.textContent = '✨ ' + data.vibe;
+  } catch(_) {}
+})();
+
+/* ── Global Search ─────────────────────────────────────── */
+function runSearch() {
+  const q = document.getElementById('globalSearch').value.trim();
+  if (!q) return;
+  selectMood(q);
+  document.getElementById('globalSearch').value = '';
+}
+document.getElementById('globalSearch').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runSearch();
+});
+
+/* ── Continue Vibe ─────────────────────────────────────── */
+function updateContinueVibe(mood) {
+  localStorage.setItem(LAST_KEY, mood);
+  const btn  = document.getElementById('continueVibeBtn');
+  const name = document.getElementById('continueVibeName');
+  name.textContent = mood.replace('_', ' ');
+  btn.style.display = 'flex';
+}
+function runContinueVibe() {
+  const last = localStorage.getItem(LAST_KEY);
+  if (last) selectMood(last);
+}
+(function initContinueVibe() {
+  const last = localStorage.getItem(LAST_KEY);
+  if (last) {
+    const btn  = document.getElementById('continueVibeBtn');
+    const name = document.getElementById('continueVibeName');
+    name.textContent = last.replace('_', ' ');
+    btn.style.display = 'flex';
+  }
+})();
+
+/* ── Category Modal ────────────────────────────────────── */
+function openCategoryView(index) {
+  activeCatIndex = index;
+  const cat = categoryData[index];
+  document.getElementById('modalTitle').textContent = cat.name;
+  document.getElementById('modalDesc').textContent  = cat.description;
+  buildCategoryList(cat);
+  document.getElementById('categoryModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeModal() {
+  const mask = document.getElementById('songListMask');
+  if (activeCatIndex !== null && mask) {
+    const h = mask.scrollHeight / 3;
+    saveScroll[activeCatIndex] = mask.scrollTop % h;
+  }
+  document.getElementById('categoryModal').classList.remove('open');
+  document.body.style.overflow = '';
+}
+function closeBgClick(e) { if (e.target.id === 'categoryModal') closeModal(); }
+
+function buildCategoryList(cat) {
+  const list = document.getElementById('songList');
+  const mask = document.getElementById('songListMask');
+  const songs = cat.songs || [];
+  list.innerHTML = '';
+  [...songs, ...songs, ...songs].forEach(song => {
+    const item = document.createElement('div');
+    item.className = 'song-item';
+    const searchUrl = `https://open.spotify.com/search/${encodeURIComponent(song.title + ' ' + song.artist)}`;
+    item.innerHTML = `
+      <div class="song-art"><img src="${song.image}" alt="${song.title}" /></div>
+      <div class="song-meta"><strong>${song.title}</strong><span>${song.artist}</span></div>
+      <a href="${searchUrl}" target="_blank" rel="noopener"><button class="song-play">▶ Open</button></a>`;
+    list.appendChild(item);
+  });
+  requestAnimationFrame(() => {
+    const h = mask.scrollHeight / 3;
+    mask.scrollTop = h + (saveScroll[activeCatIndex] || 0);
+    highlightCenter();
+  });
+}
+
+function highlightCenter() {
+  const mask  = document.getElementById('songListMask');
+  const items = document.querySelectorAll('.song-item');
+  if (!mask || !items.length) return;
+  const mid = mask.scrollTop + mask.clientHeight / 2;
+  let best = null, minD = Infinity;
+  items.forEach(item => {
+    const d = Math.abs(item.offsetTop + item.offsetHeight / 2 - mid);
+    if (d < minD) { minD = d; best = item; }
+  });
+  items.forEach(i => i.classList.remove('active'));
+  if (best) best.classList.add('active');
+}
+
+function onSongScroll() {
+  const mask = document.getElementById('songListMask');
+  if (!mask || loopLock) return;
+  const h = mask.scrollHeight / 3;
+  if (!h) return;
+  if (mask.scrollTop < h * 0.5) {
+    loopLock = true; mask.scrollTop += h;
+    requestAnimationFrame(() => { loopLock = false; });
+  } else if (mask.scrollTop > h * 1.5) {
+    loopLock = true; mask.scrollTop -= h;
+    requestAnimationFrame(() => { loopLock = false; });
+  }
+  highlightCenter();
+}
+
+/* ── AI Mood / Recommendations ─────────────────────────── */
+function openModalLoading(title, desc, icon) {
+  document.getElementById('modalTitle').textContent = title;
+  document.getElementById('modalDesc').textContent  = desc || 'Analyzing your request...';
+  document.getElementById('songList').innerHTML = `
+    <div style="text-align:center;padding:64px 20px;color:#555">
+      <div style="font-size:2.5rem;margin-bottom:16px;animation:spin 1.2s linear infinite;display:inline-block">${icon||'🎵'}</div>
+      <p style="font-size:0.95rem;margin-top:8px">${desc||'Finding perfect tracks for you...'}</p>
+    </div>`;
+  document.getElementById('categoryModal').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+
+async function selectMood(mood) {
+  const text = document.getElementById('assistantText');
+  text.innerHTML = `Searching for <span>${mood.toLowerCase()}</span> tracks... 🎵`;
+  wagTail();
+  highlightMoodCards(mood);
+  addMoodHistory(mood);
+  openModalLoading(`🎵 ${mood}`, 'Finding perfect tracks for you...');
+
+  try {
+    const res  = await fetch('/recommend', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({mood}),
+    });
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    const recs = data.recommendations || [];
+    const firstLine = (data.mood_analysis || '').split('\n').filter(l => l.trim())[0] || '';
+
+    if (recs.length) {
+      document.getElementById('modalDesc').textContent = firstLine || `Tracks matched to your ${mood.toLowerCase()} vibe.`;
+      buildRecommendations(recs, false);
+      text.innerHTML = `Found <span>${recs.length} tracks</span> for your ${mood.toLowerCase()} vibe! 🎧`;
+    } else {
+      const fb = getFallbackSongs(mood);
+      document.getElementById('modalDesc').textContent = firstLine || `Curated picks for your ${mood.toLowerCase()} vibe.`;
+      buildRecommendations(fb, true);
+      text.innerHTML = `Here are some <span>${mood.toLowerCase()}</span> picks for you 🎧`;
+    }
+  } catch(err) {
+    const fb = getFallbackSongs(mood);
+    document.getElementById('modalDesc').textContent = `Curated picks for your ${mood.toLowerCase()} vibe.`;
+    buildRecommendations(fb, true);
+    text.innerHTML = `Here are some <span>${mood.toLowerCase()}</span> picks for you 🎧`;
+  }
+}
+
+/* ── Genre Carousel Click Handler ──────────────────────── */
+async function selectGenre(name, emoji, query) {
+  const text = document.getElementById('assistantText');
+  text.innerHTML = `Exploring <span>${name}</span>... 🎵`;
+  wagTail();
+  addMoodHistory(query);
+  openModalLoading(`${emoji} ${name} — Genre Picks`, `Searching ${name} for you...`);
+
+  try {
+    const res  = await fetch('/recommend', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({mood: query}),
+    });
+    const data = await res.json();
+    const recs = data.recommendations || [];
+    if (recs.length) {
+      document.getElementById('modalDesc').textContent = `Top ${name} tracks picked by AI`;
+      buildRecommendations(recs, false);
+      text.innerHTML = `Here are the best <span>${name}</span> tracks 🎧`;
+    } else {
+      const fb = getFallbackSongs(query);
+      document.getElementById('modalDesc').textContent = `Curated ${name} picks`;
+      buildRecommendations(fb, true);
+      text.innerHTML = `Here are some <span>${name}</span> picks 🎧`;
+    }
+  } catch(err) {
+    const fb = getFallbackSongs(query);
+    document.getElementById('modalDesc').textContent = `Curated ${name} picks`;
+    buildRecommendations(fb, true);
+    text.innerHTML = `Here are some <span>${name}</span> picks 🎧`;
+  }
+}
+
+function submitMood() {
+  const inp = document.getElementById('moodInput');
+  const mood = inp.value.trim();
+  if (!mood) return;
+  selectMood(mood);
+  inp.value = '';
+}
+
+function buildRecommendations(tracks, isFallback) {
+  const list = document.getElementById('songList');
+  const mask = document.getElementById('songListMask');
+  const fb   = 'https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=200&q=80';
+  list.innerHTML = '';
+
+  if (!tracks || !tracks.length) {
+    list.innerHTML = `<div style="text-align:center;padding:60px 20px;color:#555">
+      <div style="font-size:2.5rem;margin-bottom:12px">🎵</div>
+      <p style="font-size:0.95rem">No tracks found — try a different search.</p>
+    </div>`;
+    return;
+  }
+
+  if (isFallback) {
+    const badge = document.createElement('div');
+    badge.style.cssText = 'text-align:center;padding:10px 16px 4px;font-size:0.78rem;color:#555;';
+    badge.textContent = '✦ Curated picks — live Spotify results unavailable right now';
+    list.appendChild(badge);
+  }
+
+  tracks.forEach(t => {
+    const item = document.createElement('div');
+    item.className = 'song-item';
+    const btn = t.spotify_url
+      ? `<a href="${t.spotify_url}" target="_blank" rel="noopener"><button class="song-play">▶ Open</button></a>`
+      : `<a href="https://open.spotify.com/search/${encodeURIComponent((t.title||'') + ' ' + (t.artist||''))}" target="_blank" rel="noopener"><button class="song-play">🔍 Search</button></a>`;
+    item.innerHTML = `
+      <div class="song-art"><img src="${t.image||fb}" alt="${t.title||''}" onerror="this.src='${fb}'" /></div>
+      <div class="song-meta">
+        <strong>${t.title||'Unknown'}</strong><span>${t.artist||'Unknown'}</span>
+        ${t.explanation ? `<small class="song-why">${t.explanation}</small>` : ''}
+      </div>${btn}`;
+    list.appendChild(item);
+  });
+  requestAnimationFrame(() => { mask.scrollTop = 0; });
+}
+
+/* ── Mood Preset Cards ─────────────────────────────────── */
+function selectMoodPreset(moodKey, query) {
+  document.querySelectorAll('.mood-preset-card').forEach(c => c.classList.remove('active'));
+  const el = document.querySelector(`[data-mood="${moodKey}"]`);
+  if (el) el.classList.add('active');
+  selectMood(query || moodKey);
+}
+
+/* ── Mood Sliders ──────────────────────────────────────── */
+const SLIDE_LABELS = [
+  {e:[0,25],  v:[0,35],  label:'🌧️ Low & Melancholic'},
+  {e:[0,25],  v:[35,65], label:'🍃 Soft Mode'},
+  {e:[0,25],  v:[65,100],label:'😌 Chill & Happy'},
+  {e:[25,65], v:[0,35],  label:'🔮 Introspective'},
+  {e:[25,65], v:[35,65], label:'🎵 Balanced'},
+  {e:[25,65], v:[65,100],label:'✨ Feel Good'},
+  {e:[65,100],v:[0,35],  label:'⚡ Intense & Raw'},
+  {e:[65,100],v:[35,65], label:'💥 Charged Up'},
+  {e:[65,100],v:[65,100],label:'🔥 Hype & Happy'},
+];
+
+function getSliderLabel(e, v) {
+  for (const row of SLIDE_LABELS) {
+    if (e >= row.e[0] && e < row.e[1] && v >= row.v[0] && v < row.v[1]) return row.label;
+  }
+  if (e === 100 && v === 100) return '🔥 Hype & Happy';
+  return '🎵 Balanced';
+}
+
+function updateSliderUI(slider) {
+  slider.style.setProperty('--pct', slider.value + '%');
+}
+
+function onSliderChange() {
+  const e = parseInt(document.getElementById('energySlider').value);
+  const v = parseInt(document.getElementById('valenceSlider').value);
+  document.getElementById('sliderVibeBadge').textContent = getSliderLabel(e, v);
+  updateSliderUI(document.getElementById('energySlider'));
+  updateSliderUI(document.getElementById('valenceSlider'));
+}
+
+['energySlider','valenceSlider'].forEach(id => {
+  const el = document.getElementById(id);
+  el.addEventListener('input', onSliderChange);
+  updateSliderUI(el);
+});
+
+async function runSliderRecommend() {
+  const e = parseInt(document.getElementById('energySlider').value);
+  const v = parseInt(document.getElementById('valenceSlider').value);
+  const label = getSliderLabel(e, v);
+
+  addMoodHistory(label);
+  openModalLoading(`🎛️ ${label}`, `Energy: ${e}% · Mood: ${v}%`);
+
+  try {
+    const res  = await fetch('/mood_slide', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({energy: e, valence: v}),
+    });
+    const data = await res.json();
+    document.getElementById('modalTitle').textContent = `${data.emoji} ${data.label}`;
+    const tracks = data.tracks || [];
+    if (tracks.length) {
+      buildRecommendations(tracks, false);
+    } else {
+      buildRecommendations(getFallbackSongs(label), true);
+    }
+  } catch(err) {
+    buildRecommendations(getFallbackSongs(label), true);
+  }
+}
+
+/* ── AI Playlist Prompt ────────────────────────────────── */
+function setPromptChip(el) {
+  document.getElementById('playlistPrompt').value = el.dataset.prompt || el.textContent.trim();
+  document.getElementById('playlistPrompt').focus();
+}
+
+async function runPlaylistPrompt() {
+  const prompt = document.getElementById('playlistPrompt').value.trim();
+  if (!prompt) {
+    document.getElementById('playlistPrompt').focus();
+    return;
+  }
+  addMoodHistory(prompt);
+  openModalLoading('🤖 Generating Playlist', `Building: "${prompt}"...`);
+
+  try {
+    const res  = await fetch('/generate_playlist', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({prompt}),
+    });
+    const data = await res.json();
+    const tracks = data.tracks || [];
+    const firstLine = (data.playlist || '').split('\n').filter(l => l.trim())[0] || '';
+    document.getElementById('modalTitle').textContent = '🎵 AI Playlist';
+    document.getElementById('modalDesc').textContent  = firstLine || `"${prompt}"`;
+    if (tracks.length) {
+      buildRecommendations(tracks, false);
+    } else {
+      buildRecommendations(getFallbackSongs(prompt), true);
+    }
+  } catch(err) {
+    buildRecommendations(getFallbackSongs(prompt), true);
+  }
+}
+
+document.getElementById('playlistPrompt').addEventListener('keydown', e => {
+  if (e.key === 'Enter') runPlaylistPrompt();
+});
+
+/* ── Genre Blend ───────────────────────────────────────── */
+async function runGenreBlend() {
+  const g1 = document.getElementById('blendGenre1').value;
+  const g2 = document.getElementById('blendGenre2').value;
+  const blendErr = document.getElementById('blendError');
+
+  if (!g1 || !g2) {
+    blendErr.textContent = 'Please pick two genres first.';
+    blendErr.style.display = 'block';
+    setTimeout(() => { blendErr.style.display = 'none'; }, 2500);
+    return;
+  }
+  if (g1 === g2) {
+    blendErr.textContent = 'Pick two different genres for a blend.';
+    blendErr.style.display = 'block';
+    setTimeout(() => { blendErr.style.display = 'none'; }, 2500);
+    return;
+  }
+  blendErr.style.display = 'none';
+
+  addMoodHistory(`${g1} ${g2}`);
+  openModalLoading(`🎛️ ${g1} + ${g2} Blend`, `Mixing ${g1} + ${g2}...`);
+
+  try {
+    const res  = await fetch('/genre_blend', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({genre1: g1, genre2: g2}),
+    });
+    const data = await res.json();
+    const tracks = data.tracks || [];
+    document.getElementById('modalTitle').textContent = `🎛️ ${g1} + ${g2}`;
+    document.getElementById('modalDesc').textContent  = tracks.length ? `AI-curated ${g1} + ${g2} blend` : `Curated ${g1} + ${g2} blend`;
+    if (tracks.length) {
+      buildRecommendations(tracks, false);
+    } else {
+      buildRecommendations(getFallbackSongs(`${g1} ${g2}`), true);
+    }
+  } catch(err) {
+    buildRecommendations(getFallbackSongs(`${g1} ${g2}`), true);
+  }
+}
+
+/* ── Card Highlight ────────────────────────────────────── */
+function highlightMoodCards(mood) {
+  const cards = document.querySelectorAll('.category-card');
+  cards.forEach(c => c.classList.remove('recommended'));
+  const map = {
+    Chill:  ['Chill Study Mix','Afrobeats Vibes'],
+    Happy:  ['Top 100 Global','Workout Energy'],
+    Sad:    ['Chill Study Mix','Underground Discoveries'],
+    Focus:  ['Chill Study Mix','Top 100 Global'],
+    Party:  ['Workout Energy','Hip-Hop Essentials'],
+  };
+  const mLow = mood.split(' ')[0];
+  (map[mLow] || []).forEach(name => {
+    cards.forEach(c => {
+      if (c.querySelector('h3')?.textContent.trim() === name) c.classList.add('recommended');
+    });
+  });
+}
+
+/* ── Image Rotation + Parallax ─────────────────────────── */
+function startImageRotation() {
+  document.querySelectorAll('.category-card').forEach((card, i) => {
+    const imgs = JSON.parse(card.dataset.images || '[]');
+    if (imgs.length < 2) return;
+    let cur = 0;
+    setInterval(() => {
+      cur = (cur + 1) % imgs.length;
+      card.style.backgroundImage = `url('${imgs[cur]}')`;
+    }, 10000 + i * 400);
+  });
+}
+window.addEventListener('scroll', () => {
+  const y = window.scrollY;
+  document.querySelectorAll('.category-card').forEach((c, i) => {
+    c.style.backgroundPositionY = `calc(50% + ${y * (0.01 + (i % 3) * 0.015)}px)`;
+  });
+});
+
+/* ── Emotion Graph ─────────────────────────────────────── */
+const MOOD_COLORS = {
+  chill:'#7eb5a6', hype:'#ff6b35', sad:'#6b8cba', focus:'#a78bfa',
+  party:'#f59e0b', sleep:'#60a5fa', workout:'#ef4444', romantic:'#f472b6', late_night:'#3b82f6',
+};
+const MOOD_LABELS = {
+  chill:'Chill', hype:'Hype', sad:'Sad', focus:'Focus',
+  party:'Party', sleep:'Sleep', workout:'Workout', romantic:'Romantic', late_night:'Late Night',
+};
+
+function computeMoodCounts() {
+  const history = getMoodHistory();
+  const counts  = {};
+  const moodKeys = Object.keys(MOOD_LABELS);
+  for (const entry of history) {
+    const m = (entry.mood || '').toLowerCase();
+    let matched = false;
+    for (const key of moodKeys) {
+      if (m.includes(key) || key.includes(m) || m.includes(MOOD_LABELS[key].toLowerCase())) {
+        counts[key] = (counts[key] || 0) + 1;
+        matched = true;
+        break;
+      }
+    }
+    if (!matched) counts['other'] = (counts['other'] || 0) + 1;
+  }
+  return { counts, total: history.length };
+}
+
+function updateEmotionGraph() {
+  const graphEl  = document.getElementById('emotionGraph');
+  const statsEl  = document.getElementById('emotionStats');
+  const { counts, total } = computeMoodCounts();
+
+  const moodEntries = Object.entries(counts).filter(([k]) => k !== 'other').sort((a,b) => b[1]-a[1]);
+
+  if (!moodEntries.length) {
+    graphEl.innerHTML = `<div class="emotion-empty">🎵 Start listening to build your mood map</div>`;
+    statsEl.innerHTML = '';
+    return;
+  }
+
+  const topMood  = moodEntries[0];
+  const maxCount = topMood[1];
+
+  statsEl.innerHTML = `
+    <div class="emotion-stat"><div class="emotion-stat-val">${total}</div><div class="emotion-stat-key">Total Sessions</div></div>
+    <div class="emotion-stat"><div class="emotion-stat-val">${MOOD_LABELS[topMood[0]] || topMood[0]}</div><div class="emotion-stat-key">Top Mood</div></div>
+    <div class="emotion-stat"><div class="emotion-stat-val">${moodEntries.length}</div><div class="emotion-stat-key">Moods Used</div></div>
+  `;
+
+  graphEl.innerHTML = `<div class="bar-chart">${
+    moodEntries.map(([key, count]) => `
+      <div class="bar-row">
+        <div class="bar-label">${MOOD_LABELS[key] || key}</div>
+        <div class="bar-track">
+          <div class="bar-fill" style="width:${(count/maxCount)*100}%;background:${MOOD_COLORS[key]||'var(--green)'}"></div>
+        </div>
+        <div class="bar-count">${count}</div>
+      </div>`).join('')
+  }</div>`;
+}
+
+/* ── Profile Panel ─────────────────────────────────────── */
+function openProfilePanel() {
+  loadProfile();
+  document.getElementById('profilePanel').classList.add('open');
+  document.getElementById('profileOverlay').classList.add('open');
+  document.body.style.overflow = 'hidden';
+}
+function closeProfilePanel() {
+  document.getElementById('profilePanel').classList.remove('open');
+  document.getElementById('profileOverlay').classList.remove('open');
+  document.body.style.overflow = '';
+}
+
+async function loadProfile() {
+  const history = getMoodHistory().map(e => e.mood);
+  try {
+    const res  = await fetch('/personality', {
+      method: 'POST', headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({history}),
+    });
+    const data = await res.json();
+    document.getElementById('profileType').textContent     = data.type;
+    document.getElementById('profileDesc').textContent     = data.description;
+    document.getElementById('profileTopMood').textContent  = data.top_mood;
+    document.getElementById('profileSessions').textContent = data.sessions;
+    document.getElementById('profileEnergy').textContent   = data.energy_label;
+
+    const barsEl = document.getElementById('profileBars');
+    const counts = data.mood_counts || {};
+    const entries = Object.entries(counts).sort((a,b) => b[1]-a[1]);
+    const maxC = entries.length ? entries[0][1] : 1;
+    if (entries.length) {
+      barsEl.innerHTML = entries.map(([key, count]) => `
+        <div class="bar-row">
+          <div class="bar-label">${MOOD_LABELS[key] || key}</div>
+          <div class="bar-track">
+            <div class="bar-fill" style="width:${(count/maxC)*100}%;background:${MOOD_COLORS[key]||'var(--green)'}"></div>
+          </div>
+          <div class="bar-count">${count}</div>
+        </div>`).join('');
+    } else {
+      barsEl.innerHTML = `<p style="color:#454545;font-size:0.85rem">No sessions yet — start exploring!</p>`;
+    }
+  } catch(err) {
+    document.getElementById('profileType').textContent = 'Fresh Listener 🎧';
+  }
+}
+
+/* ── Smart Dog Assistant ───────────────────────────────── */
+function checkDogHint() {
+  const history = getMoodHistory();
+  if (history.length < 3) return;
+  const recent = history.slice(-4).map(e => (e.mood || '').toLowerCase());
+  const hintEl = document.getElementById('assistantHint');
+
+  const lowEnergyMoods = ['chill', 'sad', 'sleep', 'focus', 'introspective', 'melancholic'];
+  const highEnergyMoods = ['hype', 'workout', 'party', 'charged'];
+
+  const isLow  = recent.every(m => lowEnergyMoods.some(k => m.includes(k)));
+  const isHigh = recent.every(m => highEnergyMoods.some(k => m.includes(k)));
+  const hour   = new Date().getHours();
+  const isLate = hour >= 22 || hour < 5;
+
+  if (isLow) {
+    hintEl.innerHTML = `You've been on a low-energy vibe lately... feeling introspective? 🌙
+      <div class="hint-action-btns">
+        <button class="hint-action-btn" onclick="selectMoodPreset('focus','focus study instrumental')">Switch to Focus 📚</button>
+        <button class="hint-action-btn" onclick="selectMoodPreset('hype','trap EDM hype energy')">Flip it 🔥</button>
+      </div>`;
+    hintEl.classList.add('show');
+  } else if (isHigh) {
+    hintEl.innerHTML = `Maximum energy detected! You've been going hard 🔥 Ready to keep it up?
+      <div class="hint-action-btns">
+        <button class="hint-action-btn" onclick="selectMoodPreset('workout','workout gym power energy')">More Workout 💪</button>
+        <button class="hint-action-btn" onclick="selectMoodPreset('chill','chill lo-fi relax ambient')">Cool down 😌</button>
+      </div>`;
+    hintEl.classList.add('show');
+  } else if (isLate && recent.some(m => m.includes('chill') || m.includes('late'))) {
+    hintEl.innerHTML = `Late night solo session detected 🌙 Perfect timing for this vibe.
+      <div class="hint-action-btns">
+        <button class="hint-action-btn" onclick="selectMoodPreset('late_night','late night drive synthwave chill')">Late Night Drive 🌃</button>
+        <button class="hint-action-btn" onclick="selectMoodPreset('sleep','sleep ambient calm gentle')">Wind down 😴</button>
+      </div>`;
+    hintEl.classList.add('show');
+  } else {
+    hintEl.classList.remove('show');
+  }
+}
+
+/* ── Assistant ─────────────────────────────────────────── */
+function wagTail() {
+  const icon = document.querySelector('.assistant-icon');
+  if (!icon) return;
+  icon.animate([
+    {transform:'translateX(0)'},{transform:'translateX(-4px)'},
+    {transform:'translateX(4px)'},{transform:'translateX(-3px)'},
+    {transform:'translateX(0)'},
+  ], {duration:480, easing:'ease-in-out'});
+}
+function minimizeAssistant() { document.getElementById('assistantCard').classList.add('minimized'); }
+function expandAssistant(e) {
+  const card = document.getElementById('assistantCard');
+  if (card.classList.contains('minimized')) card.classList.remove('minimized');
+}
+
+/* ── Genre Carousel (37 genres) ────────────────────────── */
+(function initCarousel() {
+  const wrapper = document.getElementById('carouselWrapper');
+  const track   = document.getElementById('carouselTrack');
+  if (!wrapper || !track || !genreData.length) return;
+
+  const STEP  = 216;
+  const COUNT = genreData.length;
+  const SET_W = COUNT * STEP;
+
+  function makeCard(g, i) {
+    const el = document.createElement('div');
+    el.className = 'genre-card';
+    el.dataset.idx = i;
+    el.innerHTML = `
+      <div class="genre-card-bg" style="--gc1:${g.gc1};--gc2:${g.gc2}"></div>
+      <div class="genre-card-overlay"></div>
+      <div class="genre-card-emoji">${g.emoji}</div>
+      <div class="genre-card-explore">&#9654;</div>
+      <div class="genre-card-content">
+        <div class="genre-card-title">${g.name}</div>
+        <div class="genre-card-desc">${g.desc}</div>
+      </div>`;
+    return el;
+  }
+
+  const base = genreData.map((g, i) => makeCard(g, i));
+  [0,1,2].forEach(() => { base.forEach(card => track.appendChild(card.cloneNode(true))); });
+
+  requestAnimationFrame(() => { wrapper.scrollLeft = SET_W; });
+
+  let cLoopLock = false;
+  wrapper.addEventListener('scroll', () => {
+    if (cLoopLock) return;
+    if (wrapper.scrollLeft < SET_W * 0.3) {
+      cLoopLock = true; wrapper.scrollLeft += SET_W;
+      setTimeout(() => { cLoopLock = false; }, 80);
+    } else if (wrapper.scrollLeft > SET_W * 1.7) {
+      cLoopLock = true; wrapper.scrollLeft -= SET_W;
+      setTimeout(() => { cLoopLock = false; }, 80);
+    }
+  }, {passive:true});
+
+  let wasDrag = false;
+  track.addEventListener('click', e => {
+    if (wasDrag) return;
+    const card = e.target.closest('.genre-card');
+    if (card) {
+      const g = genreData[parseInt(card.dataset.idx)];
+      if (g) selectGenre(g.name, g.emoji, g.query);
+    }
+  });
+
+  document.getElementById('carouselPrev').addEventListener('click', () => {
+    wrapper.scrollBy({left: -STEP * 2, behavior: 'smooth'});
+  });
+  document.getElementById('carouselNext').addEventListener('click', () => {
+    wrapper.scrollBy({left: STEP * 2, behavior: 'smooth'});
+  });
+
+  let isDragging = false, dragX = 0, scrollX = 0, velX = 0, prevX = 0, prevT = 0;
+  wrapper.addEventListener('mousedown', e => {
+    isDragging = false; wasDrag = false; dragX = e.pageX;
+    scrollX = wrapper.scrollLeft; velX = 0; prevX = e.pageX; prevT = Date.now();
+    wrapper.classList.add('is-dragging'); e.preventDefault();
+  });
+  document.addEventListener('mousemove', e => {
+    if (!wrapper.classList.contains('is-dragging')) return;
+    const dx = e.pageX - dragX;
+    if (Math.abs(dx) > 5) { isDragging = true; wasDrag = true; }
+    if (!isDragging) return;
+    const now = Date.now(), dt = now - prevT || 1;
+    velX = (e.pageX - prevX) / dt; prevX = e.pageX; prevT = now;
+    wrapper.scrollLeft = scrollX - dx;
+  });
+  document.addEventListener('mouseup', () => {
+    wrapper.classList.remove('is-dragging');
+    if (isDragging && Math.abs(velX) > 0.2) {
+      let v = velX * 180;
+      const coast = () => {
+        wrapper.scrollLeft -= v * 0.1; v *= 0.86;
+        if (Math.abs(v) > 1.5) requestAnimationFrame(coast);
+      };
+      requestAnimationFrame(coast);
+    }
+    isDragging = false;
+    setTimeout(() => { wasDrag = false; }, 60);
+  });
+})();
+
+/* ── Splash Cleanup ────────────────────────────────────── */
+setTimeout(() => { const s = document.getElementById('splash'); if (s) s.remove(); }, 4200);
+
+/* ── Init ──────────────────────────────────────────────── */
+document.getElementById('moodInput').addEventListener('keydown', e => {
+  if (e.key === 'Enter') submitMood();
+});
+
+window.addEventListener('load', () => {
+  try { startImageRotation(); } catch(e) { console.warn(e); }
+  const mask = document.getElementById('songListMask');
+  if (mask) mask.addEventListener('scroll', onSongScroll);
+  updateEmotionGraph();
+  checkDogHint();
+});
+</script>
+</body>
+</html>

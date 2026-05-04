@@ -1,0 +1,138 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Search Results - VibeTunes</title>
+    <style>
+      body {
+        font-family: "Arial", sans-serif;
+        background: #121212;
+        color: white;
+        margin: 0;
+        padding: 0;
+      }
+      .header {
+        background: linear-gradient(135deg, #1e1e1e, #2a2a2a);
+        padding: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+      }
+      .logo {
+        font-size: 2em;
+        font-weight: bold;
+        background: linear-gradient(45deg, #1db954, #1ed760);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .back-btn {
+        padding: 10px 20px;
+        background: #1db954;
+        border: none;
+        border-radius: 5px;
+        color: white;
+        text-decoration: none;
+      }
+      .results-section {
+        padding: 30px;
+      }
+      .track-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+        gap: 20px;
+      }
+      .track-card {
+        background: #2a2a2a;
+        border-radius: 10px;
+        padding: 20px;
+        transition: transform 0.3s;
+      }
+      .track-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(29, 185, 84, 0.3);
+      }
+      .track-card img {
+        width: 100%;
+        border-radius: 8px;
+        margin-bottom: 15px;
+      }
+      .confidence {
+        color: #1db954;
+        font-weight: bold;
+        font-size: 1.2em;
+      }
+      .explanation {
+        background: #1e1e1e;
+        padding: 10px;
+        border-radius: 5px;
+        margin-top: 10px;
+      }
+      .save-btn {
+        padding: 8px 16px;
+        background: #1db954;
+        border: none;
+        border-radius: 5px;
+        color: white;
+        cursor: pointer;
+        margin-top: 10px;
+      }
+    </style>
+  </head>
+  <body>
+    <div class="header">
+      <div class="logo">VibeTunes</div>
+      <a href="{{ url_for('dashboard') }}" class="back-btn"
+        >← Back to Dashboard</a
+      >
+    </div>
+
+    <div class="results-section">
+      <h1>Search Results for "{{ query }}"</h1>
+      <div class="track-grid">
+        {% for result in results %}
+        <div class="track-card">
+          {% if result.details.image_url %}
+          <img src="{{ result.details.image_url }}" alt="Album Art" />
+          {% endif %}
+          <h3>{{ result.details.name }}</h3>
+          <p>by {{ result.details.artist }}</p>
+          <p>Album: {{ result.details.album }}</p>
+          <p class="confidence">{{ result.confidence }}% match</p>
+          <div class="explanation">
+            <strong>Why this song?</strong><br />
+            {{ result.explanation }}
+          </div>
+          <button
+            class="save-btn"
+            onclick="saveTrack('{{ result.details.id }}')"
+          >
+            Save to Library
+          </button>
+          {% if result.details.external_url %}
+          <a
+            href="{{ result.details.external_url }}"
+            target="_blank"
+            style="color: #1db954; margin-left: 10px"
+            >Listen on Spotify</a
+          >
+          {% endif %}
+        </div>
+        {% endfor %}
+      </div>
+    </div>
+
+    <script>
+      function saveTrack(trackId) {
+        fetch(`/save_track/${trackId}`, { method: "POST" })
+          .then((response) => response.json())
+          .then((data) => {
+            if (data.success) {
+              alert("Track saved to your library!");
+            }
+          });
+      }
+    </script>
+  </body>
+</html>

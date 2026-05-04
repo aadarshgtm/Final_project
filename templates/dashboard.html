@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Dashboard - VibeTunes</title>
+    <style>
+      body {
+        font-family: "Arial", sans-serif;
+        background: #121212;
+        color: white;
+        margin: 0;
+        padding: 0;
+      }
+      .header {
+        background: linear-gradient(135deg, #1e1e1e, #2a2a2a);
+        padding: 20px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.5);
+      }
+      .logo {
+        font-size: 2em;
+        font-weight: bold;
+        background: linear-gradient(45deg, #1db954, #1ed760);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+      }
+      .user-menu {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+      }
+      .search-section {
+        padding: 30px;
+        text-align: center;
+      }
+      .search-bar {
+        width: 60%;
+        padding: 15px;
+        border: 2px solid #1db954;
+        border-radius: 25px;
+        background: #2a2a2a;
+        color: white;
+        font-size: 16px;
+      }
+      .search-btn {
+        padding: 15px 30px;
+        background: linear-gradient(45deg, #1db954, #1ed760);
+        border: none;
+        border-radius: 25px;
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+        margin-left: 10px;
+      }
+      .section {
+        padding: 30px;
+      }
+      .section h2 {
+        color: #1db954;
+        margin-bottom: 20px;
+      }
+      .daily-mix {
+        background: linear-gradient(135deg, #1e1e1e, #2a2a2a);
+        border-radius: 15px;
+        padding: 20px;
+        margin-bottom: 30px;
+        border-left: 5px solid #1db954;
+      }
+      .track-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        gap: 20px;
+      }
+      .track-card {
+        background: #2a2a2a;
+        border-radius: 10px;
+        padding: 15px;
+        transition: transform 0.3s;
+      }
+      .track-card:hover {
+        transform: translateY(-5px);
+        box-shadow: 0 10px 30px rgba(29, 185, 84, 0.3);
+      }
+      .track-card img {
+        width: 100%;
+        border-radius: 8px;
+        margin-bottom: 10px;
+      }
+      .confidence {
+        color: #1db954;
+        font-weight: bold;
+      }
+      .category-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+        gap: 20px;
+      }
+      .category-card {
+        background: linear-gradient(135deg, #1e1e1e, #2a2a2a);
+        border-radius: 15px;
+        padding: 20px;
+        text-align: center;
+        transition: all 0.3s ease;
+        cursor: pointer;
+      }
+      .category-card:hover {
+        transform: scale(1.05);
+        box-shadow: 0 10px 30px rgba(29, 185, 84, 0.4);
+        border: 1px solid #1db954;
+      }
+      .horizontal-scroll {
+        display: flex;
+        overflow-x: auto;
+        gap: 15px;
+        padding: 10px 0;
+      }
+      .scroll-item {
+        min-width: 200px;
+        background: #2a2a2a;
+        border-radius: 10px;
+        padding: 15px;
+        text-align: center;
+      }
+      .sidebar {
+        position: fixed;
+        right: 0;
+        top: 0;
+        width: 300px;
+        height: 100vh;
+        background: #1e1e1e;
+        padding: 20px;
+        overflow-y: auto;
+      }
+      .sidebar h3 {
+        color: #1db954;
+      }
+      .playlist-generator {
+        background: #2a2a2a;
+        padding: 15px;
+        border-radius: 10px;
+        margin-bottom: 20px;
+      }
+      .playlist-generator input {
+        width: 100%;
+        padding: 10px;
+        margin-bottom: 10px;
+        border: 1px solid #333;
+        border-radius: 5px;
+        background: #1e1e1e;
+        color: white;
+      }
+      .playlist-generator button {
+        width: 100%;
+        padding: 10px;
+        background: #1db954;
+        border: none;
+        border-radius: 5px;
+        color: white;
+        cursor: pointer;
+      }
+      .main-content {
+        margin-right: 320px;
+      }
+    </style>
+  </head>
+  <body>
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <h3>🤖 AI Assistant</h3>
+      <div class="playlist-generator">
+        <h4>Generate Playlist</h4>
+        <form id="playlist-form">
+          <input
+            type="text"
+            id="playlist-prompt"
+            placeholder="e.g., late-night coding music"
+            required
+          />
+          <button type="submit">Create</button>
+        </form>
+        <div id="playlist-result"></div>
+      </div>
+      <div>
+        <h4>Quick Suggestions</h4>
+        <p>Based on your recent activity: Try some lo-fi hip-hop for focus.</p>
+      </div>
+    </div>
+
+    <!-- Main Content -->
+    <div class="main-content">
+      <!-- Header -->
+      <div class="header">
+        <div class="logo">VibeTunes</div>
+        <div class="user-menu">
+          <span>Welcome back, {{ user.username }} 👋</span>
+          <a href="{{ url_for('logout') }}" style="color: #1db954">Logout</a>
+        </div>
+      </div>
+
+      <!-- Search Section -->
+      <div class="search-section">
+        <h1>Your Vibe Today</h1>
+        <form method="POST" action="{{ url_for('search') }}">
+          <input
+            type="text"
+            name="query"
+            class="search-bar"
+            placeholder="Search for music or describe your mood..."
+            required
+          />
+          <button type="submit" class="search-btn">🔍 Search</button>
+        </form>
+      </div>
+
+      <!-- Daily Mix -->
+      <div class="section">
+        <div class="daily-mix">
+          <h2>🎵 Daily Mix</h2>
+          <p>{{ daily_mix }}</p>
+        </div>
+      </div>
+
+      <!-- Recently Played -->
+      <div class="section">
+        <h2>🕒 Recently Played</h2>
+        <div class="track-grid">
+          {% for track in recent_tracks %}
+          <div class="track-card">
+            <h4>{{ track.track_name }}</h4>
+            <p>by {{ track.artist }}</p>
+            <small>Played {{ track.played_at.strftime('%H:%M') }}</small>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Recommendations -->
+      <div class="section">
+        <h2>🎯 Recommended For You</h2>
+        <div class="track-grid">
+          {% for rec in recommendations %}
+          <div class="track-card">
+            {% if rec.details.image_url %}
+            <img src="{{ rec.details.image_url }}" alt="Album Art" />
+            {% endif %}
+            <h4>{{ rec.details.name }}</h4>
+            <p>by {{ rec.details.artist }}</p>
+            <p class="confidence">{{ rec.confidence }}% match</p>
+            <details>
+              <summary>Why this song?</summary>
+              <p>{{ rec.explanation }}</p>
+            </details>
+            <button onclick="saveTrack('{{ rec.details.id }}')">Save</button>
+          </div>
+          {% endfor %}
+        </div>
+      </div>
+
+      <!-- Categories -->
+      <div class="section">
+        <h2>🎯 Explore Categories</h2>
+        <div class="category-grid">
+          <div class="category-card" onclick="exploreCategory('top hits')">
+            <h3>Top Charts</h3>
+            <p>Global hits and trending tracks</p>
+          </div>
+          <div class="category-card" onclick="exploreCategory('hip hop')">
+            <h3>Hip-Hop</h3>
+            <p>Beats and flows from the best</p>
+          </div>
+          <div class="category-card" onclick="exploreCategory('afrobeats')">
+            <h3>Afrobeat</h3>
+            <p>Rhythmic vibes from Africa</p>
+          </div>
+          <div class="category-card" onclick="exploreCategory('chill')">
+            <h3>Chill</h3>
+            <p>Relax and unwind</p>
+          </div>
+          <div class="category-card" onclick="exploreCategory('workout')">
+            <h3>Workout</h3>
+            <p>Energy for your sessions</p>
+          </div>
+          <div class="category-card" onclick="exploreCategory('indie')">
+            <h3>Discover</h3>
+            <p>Hidden gems and new artists</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Trending -->
+      <div class="section">
+        <h2>📈 Trending Right Now</h2>
+        <div class="horizontal-scroll">
+          <div class="scroll-item">
+            <h4>Track 1</h4>
+            <p>Artist 1</p>
+          </div>
+          <div class="scroll-item">
+            <h4>Track 2</h4>
+            <p>Artist 2</p>
+          </div>
+          <div class="scroll-item">
+            <h4>Track 3</h4>
+            <p>Artist 3</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script>
+      function saveTrack(trackId) {
+        fetch(`/save_track/${trackId}`, { method: "POST" })
+          .then((response) => response.json())
+          .then((data) => alert("Track saved!"));
+      }
+
+      function exploreCategory(query) {
+        // Redirect to search with category query
+        window.location.href = `/search?query=${encodeURIComponent(query)}`;
+      }
+
+      document
+        .getElementById("playlist-form")
+        .addEventListener("submit", function (e) {
+          e.preventDefault();
+          const prompt = document.getElementById("playlist-prompt").value;
+          fetch("/generate_playlist", {
+            method: "POST",
+            headers: { "Content-Type": "application/x-www-form-urlencoded" },
+            body: `prompt=${encodeURIComponent(prompt)}`,
+          })
+            .then((response) => response.json())
+            .then((data) => {
+              document.getElementById("playlist-result").innerHTML =
+                `<p>${data.playlist}</p>`;
+            });
+        });
+    </script>
+  </body>
+</html>
